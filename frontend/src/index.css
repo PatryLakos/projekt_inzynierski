@@ -131,13 +131,11 @@ a:hover { text-decoration: underline; }
   .offer-body { padding: 12px 14px; }
 }
 
-/* --- HERO z tłem i overlayem --- */
 .hero-bg {
   position: relative;
   background-size: cover;
   background-position: center;
-  /* większy odstęp od góry: */
-  padding: 110px 0 30px;  /* było ~64px; teraz „lekko niżej” */
+  padding: 110px 0 30px;  
 }
 .hero-overlay {
   position: absolute; inset: 0;
@@ -146,7 +144,6 @@ a:hover { text-decoration: underline; }
 .hero-head { position: relative; text-align: center; color: #fff; }
 .hero-head .lead { color: #e9e9ee; }
 
-/* sekcja „popularne oferty” pod panelem */
 .section { margin-top: 28px; }
 
 .hero-bg { padding: 140px 0 48px; }
@@ -200,7 +197,13 @@ a:hover { text-decoration: underline; }
 
 .section { margin-top: 72px; }
 .section-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
-.section-title { margin: 0; font-size: 22px; font-weight: 800; }
+.section-title {
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+  transition: color 0.3s ease;
+}
 .section-subtitle { color: var(--muted); }
 .section-cta { margin-left: auto; }
 .section-gap-lg { margin-top: 84px; }
@@ -241,3 +244,120 @@ a:hover { text-decoration: underline; }
 .review-link:hover { text-decoration:underline; }
 
 .reviews .carousel-btn{ top: 54%; }
+
+:root { --container-max: 1280px; }
+
+@media (min-width: 1400px){ :root { --container-max: 1360px; } }
+@media (min-width: 1600px){ :root { --container-max: 1440px; } }
+
+.container { width: min(var(--container-max), 96%); margin-inline: auto; }
+
+.carousel-item { flex: 0 0 480px; }
+@media (max-width: 1100px){ .carousel-item { flex-basis: 420px; } }
+@media (max-width: 760px){ .carousel-item { flex-basis: 92%; } }
+
+.offer-card-lg .offer-thumb { height: 240px; }
+
+.review-item { flex: 0 0 560px; }
+@media (max-width: 1100px){ .review-item { flex-basis: 480px; } }
+@media (max-width: 760px){ .review-item { flex-basis: 92%; } }
+
+.hero-full {
+  width: 100%;
+  position: relative;
+  margin-top: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.hero-full .hero-bg {
+  border-radius: 0;
+  background-size: cover;
+  background-position: center;
+  min-height: 440px;
+  padding: 160px 0 60px;
+}
+.hero-full .hero-overlay {
+  background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,.35));
+}
+.hero-full .search-panel {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.section-narrow {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section { margin-top: 80px; }
+
+.destination-section {
+  margin-top: 80px;
+  margin-bottom: 60px;
+}
+
+.section-narrow h2,
+.section-narrow h3 {
+  color: var(--text-primary);
+  transition: color 0.3s ease;
+}
+
+.destination-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.destination-card {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  height: 200px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  cursor: pointer;
+}
+
+.destination-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.destination-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent 60%);
+}
+
+.destination-name {
+  position: absolute;
+  bottom: 14px;
+  left: 18px;
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.1rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.section-title {
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin-bottom: 24px; 
+  color: var(--text-primary, #fff);
+}
+
+.destination-section {
+  margin-top: 80px;
+  margin-bottom: 60px;
+}
+
+:root {
+  --text-primary: #111;        
+  --text-secondary: #333;
+}
+
+[data-theme="dark"] {
+  --text-primary: #fff;       
+  --text-secondary: #ccc;
+}
+
