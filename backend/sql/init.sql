@@ -53,3 +53,27 @@ CREATE TRIGGER offers_touch_updated_at
 BEFORE UPDATE ON offers
 FOR EACH ROW
 EXECUTE PROCEDURE touch_updated_at();
+
+-- Bookings table
+CREATE TABLE IF NOT EXISTS bookings (
+  id SERIAL PRIMARY KEY,
+  offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  guests INT NOT NULL DEFAULT 1 CHECK (guests >= 1),
+  total_price NUMERIC(10,2) NOT NULL CHECK (total_price >= 0),
+  status VARCHAR(20) NOT NULL DEFAULT 'pending', -- pending|confirmed|cancelled
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS bookings_offer_idx ON bookings (offer_id);
+CREATE INDEX IF NOT EXISTS bookings_user_idx ON bookings (user_id);
+
+-- If touch_updated_at function exists, attach trigger for bookings
+DROP TRIGGER IF EXISTS bookings_touch_updated_at ON bookings;
+CREATE TRIGGER bookings_touch_updated_at
+BEFORE UPDATE ON bookings
+FOR EACH ROW
+EXECUTE PROCEDURE touch_updated_at();
