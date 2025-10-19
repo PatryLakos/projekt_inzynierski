@@ -2,14 +2,54 @@
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+-- enable pgcrypto for crypt() and gen_salt()
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id SERIAL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS users_created_at_idx ON users (created_at DESC);
+
+-- Offers table for vacation offers
+CREATE TABLE IF NOT EXISTS offers (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  location TEXT NOT NULL,
+  price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
+  currency VARCHAR(3) NOT NULL DEFAULT 'PLN',
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  capacity INT NOT NULL DEFAULT 1 CHECK (capacity >= 1),
+  host_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  images JSONB DEFAULT '[]'::jsonb,
+  active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- indexes to speed up common queries
+CREATE INDEX IF NOT EXISTS offers_start_date_idx ON offers (start_date);
+CREATE INDEX IF NOT EXISTS offers_location_idx ON offers (location);
+CREATE INDEX IF NOT EXISTS offers_active_idx ON offers (active);
+
+-- trigger to update updated_at on row change (optional)
+CREATE OR REPLACE FUNCTION touch_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS offers_touch_updated_at ON offers;
+CREATE TRIGGER offers_touch_updated_at
+BEFORE UPDATE ON offers
+FOR EACH ROW
+EXECUTE PROCEDURE touch_updated_at();
