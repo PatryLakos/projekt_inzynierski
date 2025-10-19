@@ -1,16 +1,24 @@
-const mongoose = require('mongoose');
+import pg from 'pg';
+const { Pool } = pg;
 
-const connectDB = async () => {
-  try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-    console.log('MongoDB connected');
-  } catch (err) {
-    console.error(err.message);
+let pool;
+
+export async function connectDB() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    console.error('Missing DATABASE_URL in .env');
     process.exit(1);
   }
-};
+  pool = new Pool({
+    connectionString,
+    ssl: { rejectUnauthorized: false } // Neon requires SSL
+  });
+  await pool.query('select 1');
+  console.log('Connected to Neon Postgres');
+  return pool;
+}
 
-module.exports = connectDB;
+export function db() {
+  if (!pool) throw new Error('DB not initialized. Call connectDB() first.');
+  return pool;
+}
