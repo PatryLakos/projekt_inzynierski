@@ -28,10 +28,20 @@ export default function Navbar() {
           </nav>
         </div>
 
-        <button className="theme-toggle" onClick={toggle} aria-label="Przełącz motyw">
-          {theme === "dark" ? "🌙" : "☀️"}
-          <span>{theme === "dark" ? "Dark" : "Light"}</span>
-        </button>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <Link
+            to="/login"
+            className="button"
+            style={{ background: "var(--navbar-fg)", color: "var(--navbar-bg)" }}
+          >
+            Zaloguj się
+          </Link>
+
+          <button className="theme-toggle" onClick={toggle} aria-label="Przełącz motyw">
+            {theme === "dark" ? "🌙" : "☀️"}
+            <span>{theme === "dark" ? "Dark" : "Light"}</span>
+          </button>
+        </div>
       </div>
     </header>
   );
