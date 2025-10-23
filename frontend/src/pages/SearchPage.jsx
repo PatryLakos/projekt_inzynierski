@@ -7,7 +7,7 @@ export default function SearchPage() {
   const [params] = useSearchParams();
   const q = params.get("q") || "";
   const [items, setItems] = useState(null);
-  const [sortBy, setSortBy] = useState("relevance"); 
+  const [sortBy, setSortBy] = useState("relevance");
 
   useEffect(() => {
     setItems(null);
@@ -18,36 +18,51 @@ export default function SearchPage() {
     if (!items) return null;
     const arr = [...items];
     switch (sortBy) {
-      case "priceAsc":  arr.sort((a,b)=>a.price-b.price); break;
-      case "priceDesc": arr.sort((a,b)=>b.price-a.price); break;
-      case "ratingDesc":arr.sort((a,b)=>b.rating-a.rating); break;
-      default: break; 
+      case "priceAsc":
+        arr.sort((a, b) => a.price - b.price);
+        break;
+      case "priceDesc":
+        arr.sort((a, b) => b.price - a.price);
+        break;
+      case "ratingDesc":
+        arr.sort((a, b) => b.rating - a.rating);
+        break;
+      default:
+        break;
     }
     return arr;
   }, [items, sortBy]);
 
   return (
-    <section>
-      <h2>Wyniki {q && <>dla: „{q}”</>}</h2>
+    <section className="search-results container">
+      <div className="search-header">
+        <h2 className="section-title">
+          Wyniki {q && <>dla: „{q}”</>}
+        </h2>
+        <p className="search-count">{sorted?.length ?? 0} ofert</p>
+      </div>
 
-      <div className="results-toolbar">
-        <span className="muted">{sorted?.length ?? 0} ofert</span>
-        <div style={{ marginLeft: "auto" }}>
-          <select className="select" value={sortBy} onChange={e=>setSortBy(e.target.value)}>
-            <option value="relevance">Trafność</option>
-            <option value="priceAsc">Cena ↑</option>
-            <option value="priceDesc">Cena ↓</option>
-            <option value="ratingDesc">Ocena</option>
-          </select>
-        </div>
+      <div className="search-toolbar">
+        <select
+          className="select"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+        >
+          <option value="relevance">Trafność</option>
+          <option value="priceAsc">Cena ↑</option>
+          <option value="priceDesc">Cena ↓</option>
+          <option value="ratingDesc">Ocena</option>
+        </select>
       </div>
 
       {!sorted && <p className="muted">Ładowanie…</p>}
       {sorted?.length === 0 && <p className="muted">Brak ofert.</p>}
 
       {sorted && sorted.length > 0 && (
-        <div className="results-grid">
-          {sorted.map(of => <OfferCard key={of.id} offer={of} />)}
+        <div className="offers-grid">
+          {sorted.map((of) => (
+            <OfferCard key={of.id} offer={of} />
+          ))}
         </div>
       )}
     </section>

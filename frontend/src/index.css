@@ -360,4 +360,50 @@ a:hover { text-decoration: underline; }
   --text-primary: #fff;       
   --text-secondary: #ccc;
 }
+.auth-title { font-size: 22px; font-weight: 800; }
 
+.search-results {
+  margin-top: 1px;       
+  margin-bottom: 70px;    
+  flex-direction: column;
+  gap: 26px;           
+}
+
+.search-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;               
+  margin-bottom: 6px;
+}
+
+.search-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 22px;    
+}
+
+.section-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.search-count {
+  color: var(--text-secondary, #aaa);
+  font-size: 0.95rem;
+}
+
+.offers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 26px;              
+}
+
+.select {
+  background-color: var(--card-bg, #1f1f23);
+  color: var(--text-primary);
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #2f2f33);
+}
