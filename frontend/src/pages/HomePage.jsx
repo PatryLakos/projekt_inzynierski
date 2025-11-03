@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import SearchForm from "../features/search/SearchForm";
 import OfferCard from "../components/OfferCard";
@@ -6,25 +6,16 @@ import Reviews from "../components/Reviews";
 import { searchOffers } from "../api/offers";
 import DestinationGrid from "../components/DestinationGrid";
 
-
 export default function HomePage() {
   const [samples, setSamples] = useState(null);
-  const trackRef = useRef(null);
 
   useEffect(() => {
     searchOffers({ q: "" }).then((l) => setSamples(l.slice(0, 12)));
   }, []);
 
-  const scrollByStep = (dir) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const step = Math.round(el.clientWidth * 0.9) * dir;
-    el.scrollBy({ left: step, behavior: "smooth" });
-  };
-
   return (
     <>
-      {}
+      {/* HERO */}
       <div className="hero-full">
         <div className="hero-bg" style={{ backgroundImage: "url('/img/tlotlotlo.jpg')" }}>
           <div className="hero-overlay" />
@@ -42,7 +33,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      {}
+      {/* POPULARNE OFERTY */}
       <section className="section section-narrow">
         <div className="section-header">
           <h2 className="section-title">Popularne oferty</h2>
@@ -58,19 +49,21 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="carousel">
-          <button className="carousel-btn left" onClick={() => scrollByStep(-1)}>‹</button>
-          <div className="carousel-track" ref={trackRef}>
-            {samples?.map((of) => (
-              <div key={of.id} className="carousel-item">
-                <OfferCard offer={of} className="offer-card-lg" />
-              </div>
-            ))}
-          </div>
-          <button className="carousel-btn right" onClick={() => scrollByStep(1)}>›</button>
+        {/* SIATKA 3/2/1 – WAŻNE: klasa 'offers-grid' */}
+        <div className="offers-grid">
+          {samples?.map((of) => (
+            <OfferCard key={of.id} offer={of} className="offer-card-lg" />
+          ))}
+
+          {!samples && (
+            <>
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+              <div className="skeleton-card" />
+            </>
+          )}
         </div>
       </section>
-
       {}
     
   <DestinationGrid
