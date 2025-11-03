@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { login as apiLogin } from "../../api/auth";
 import { http } from "../../api/client";
 
@@ -8,6 +8,8 @@ const AuthContext = createContext({
   loginWithCredentials: async (_cred) => {},
   setSession: (_token, _user) => {},
   logout: () => {},
+  isAuthenticated: false,
+  isAdmin: false,
 });
 
 export function AuthProvider({ children }) {
@@ -28,7 +30,7 @@ export function AuthProvider({ children }) {
     } catch {}
   }, []);
 
-  const setSession = (t, u) => {
+  const setSession = useCallback((t, u) => {
     setToken(t);
     setUser(u);
     if (t) {
@@ -43,20 +45,32 @@ export function AuthProvider({ children }) {
     } else {
       localStorage.removeItem("user");
     }
-  };
+  }, []);
 
-  const loginWithCredentials = async ({ email, password }) => {
+  const loginWithCredentials = useCallback(async ({ email, password }) => {
     const { token: t, user: u } = await apiLogin({ email, password });
     setSession(t, u);
     return { token: t, user: u };
-  };
+  }, [setSession]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setSession(null, null);
-  };
+  }, [setSession]);
 
-  const value = useMemo(() => ({ user, token, loginWithCredentials, setSession, logout }), [user, token]);
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const isAdmin = user?.role === 'admin';
+  const isAuthenticated = !!token;
+  const value = useMemo(
+    () => ({ user, token, loginWithCredentials, setSession, logout, isAuthenticated, isAdmin }),
+    [user, token, isAuthenticated, isAdmin, loginWithCredentials, setSession, logout]
+  );
+
+  return (
+    <AuthContext.Provider
+      value={value}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

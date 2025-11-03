@@ -21,8 +21,12 @@ export default function LoginPage() {
     }
     try {
       setLoading(true);
-  await auth.loginWithCredentials({ email, password: pass });
-      nav("/", { replace: true });
+      const { user } = await auth.loginWithCredentials({ email, password: pass });
+      if (user?.role === 'admin') {
+        nav("/admin", { replace: true });
+      } else {
+        nav("/", { replace: true });
+      }
     } catch (err) {
       const status = err?.response?.status;
       if (status === 401) {

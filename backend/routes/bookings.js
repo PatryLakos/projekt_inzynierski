@@ -84,4 +84,38 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Zwraca rezerwacje zalogowanego użytkownika
+router.get('/mine', auth, async (req, res) => {
+  try {
+    const userId = req.user.id; // zakładam, że middleware auth ustawia req.user.id (UUID)
+    const { rows } = await db.query(
+      `
+      SELECT
+        b.id,
+        b.offer_id,
+        b.start_date,
+        b.end_date,
+        b.guests,
+        b.total_price,
+        b.status,
+        b.created_at,
+        o.title,
+        o.location,
+        o.price AS offer_price,
+        o.currency AS offer_currency,
+        o.images
+      FROM bookings b
+      JOIN offers o ON o.id = b.offer_id
+      WHERE b.user_id = $1
+      ORDER BY b.created_at DESC
+      `,
+      [userId]
+    );
+    res.json(rows);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to load your bookings' });
+  }
+});
+
 export default router;

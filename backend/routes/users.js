@@ -60,9 +60,16 @@ router.post('/login', async (req, res) => {
     if (!rows[0]) return res.status(401).json({ message: 'invalid credentials' });
 
     const user = rows[0];
-    const token = jwt.sign({ id: String(user.id), email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
 
-    res.json({ token, user });
+    res.json({
+      token,
+      user: { id: user.id, email: user.email, name: user.name, role: user.role }
+    });
   } catch (err) {
     console.error('POST /api/users/login error:', err);
     res.status(500).json({ message: 'internal server error' });

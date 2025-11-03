@@ -8,7 +8,10 @@ import CheckoutPage from "./pages/CheckoutPage";
 import CheckoutSuccess from "./pages/CheckoutSuccess";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-
+import AdminPage from './pages/AdminPage';
+import AdminUsers from './pages/AdminUsers';
+import AdminOffers from './pages/AdminOffers';
+import AdminBookings from './pages/AdminBookings';
 
 
 export default function App() {
@@ -24,6 +27,10 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/offers" element={<AdminOffers />} />
+          <Route path="/admin/bookings" element={<AdminBookings />} />
         </Route>
       </Routes>
     </AuthProvider>

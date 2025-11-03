@@ -5,7 +5,7 @@ import { useAuth } from "../features/auth/AuthContext";
 
 export default function Navbar() {
   const [theme, setTheme] = useState("light");
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const nav = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -54,8 +54,18 @@ export default function Navbar() {
         <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
           <Link to="/" className="brand">Wakacje (demo)</Link>
           <nav className="nav" style={{ display: "flex", gap: 14 }}>
-            <NavLink to="/" end>Strona główna</NavLink>
-            <NavLink to="/search">Wyszukaj</NavLink>
+            {isAdmin ? (
+              <>
+                <NavLink to="/admin/users">Użytkownicy</NavLink>
+                <NavLink to="/admin/offers">Oferty</NavLink>
+                <NavLink to="/admin/bookings">Rezerwacje</NavLink>
+              </>
+            ) : (
+              <>
+                <NavLink to="/" end>Strona główna</NavLink>
+                <NavLink to="/search">Wyszukaj</NavLink>
+              </>
+            )}
           </nav>
         </div>
 
