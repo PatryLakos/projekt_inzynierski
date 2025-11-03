@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { useAuth } from "../features/auth/AuthContext";
 
 export default function LoginPage() {
   const nav = useNavigate();
@@ -8,19 +9,30 @@ export default function LoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
 
-  const onSubmit = (e) => {
+  const [loading, setLoading] = useState(false);
+  const auth = useAuth();
+
+  const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
     if (!email || !pass) {
       setError("Podaj email i hasło");
       return;
     }
-    const ok = email.includes("@") && pass.length >= 6;
-    if (!ok) {
-      setError("Niepoprawne dane logowania");
-      return;
+    try {
+      setLoading(true);
+  await auth.loginWithCredentials({ email, password: pass });
+      nav("/", { replace: true });
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401) {
+        setError("Nieprawidłowy email lub hasło");
+      } else {
+        setError(err?.response?.data?.message || "Logowanie nie powiodło się");
+      }
+    } finally {
+      setLoading(false);
     }
-    nav("/", { replace: true });
   };
 
   return (
@@ -74,8 +86,8 @@ export default function LoginPage() {
               <Link to="#" className="review-link">Zapomniałeś hasła?</Link>
             </div>
 
-            <button type="submit" className="button" style={{ padding: "12px 14px" }}>
-              Zaloguj się
+            <button type="submit" className="button" style={{ padding: "12px 14px" }} disabled={loading}>
+              {loading ? "Loguję..." : "Zaloguj się"}
             </button>
           </form>
 
