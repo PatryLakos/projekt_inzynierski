@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { register as apiRegister } from "../api/auth";
 
 export default function RegisterPage() {
   const nav = useNavigate();
@@ -9,15 +10,28 @@ export default function RegisterPage() {
   const [pass2, setPass2] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [terms, setTerms] = useState(false);
 
-  const onSubmit = (e) => {
+  const [loading, setLoading] = useState(false);
+
+  const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
     if (!name || !email || !pass || !pass2) { setError("Uzupełnij wszystkie pola"); return; }
     if (!email.includes("@")) { setError("Podaj poprawny email"); return; }
     if (pass.length < 6) { setError("Hasło musi mieć min. 6 znaków"); return; }
     if (pass !== pass2) { setError("Hasła się nie zgadzają"); return; }
-    nav("/login", { replace: true });
+    if (!terms) { setError("Musisz zaakceptować regulamin, aby założyć konto i móc się zalogować."); return; }
+    try {
+      setLoading(true);
+      await apiRegister({ name, email, password: pass });
+      nav("/login", { replace: true });
+    } catch (err) {
+      const msg = err?.response?.data?.message || "Nie udało się założyć konta";
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -54,10 +68,12 @@ export default function RegisterPage() {
             </div>
 
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input type="checkbox" /> Akceptuję regulamin i politykę prywatności
+              <input type="checkbox" checked={terms} onChange={(e)=>setTerms(e.target.checked)} /> Akceptuję regulamin i politykę prywatności
             </label>
 
-            <button type="submit" className="button" style={{ padding: "12px 14px" }}>Zarejestruj się</button>
+            <button type="submit" className="button" style={{ padding: "12px 14px" }} disabled={loading}>
+              {loading ? "Rejestruję..." : "Zarejestruj się"}
+            </button>
           </form>
 
           <div style={{ textAlign: "center" }}>

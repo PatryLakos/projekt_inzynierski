@@ -1,12 +1,15 @@
 -- Enable extensions useful for ids & password hashing
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
--- enable pgcrypto for crypt() and gen_salt()
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+-- Danger in dev only: drop for clean recreate
+DROP TABLE IF EXISTS bookings CASCADE;
+DROP TABLE IF EXISTS offers CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
+
 CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   email TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   password_hash TEXT NOT NULL,
