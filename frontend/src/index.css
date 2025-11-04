@@ -70,10 +70,19 @@ body {
 .main { min-height: 72vh; padding: 28px 0 40px; }
 .section { margin-top: 72px; }   /* jednolity odstęp sekcji */
 .section-gap-lg { margin-top: 84px; }
-.section-narrow { max-width: 1100px; margin-inline: auto; }
+.section-narrow { max-width: 1150px; margin-inline: auto; }
 .section-title { font-size: 1.75rem; font-weight: 700; color: var(--text-primary); }
 .section-subtitle { color: var(--muted); }
 .lead { color: var(--muted); margin-bottom: 22px; }
+
+/* Sekcja nagłówka list (tytuł + licznik + CTA po prawej) */
+.section-header { display: flex; align-items: center; gap: 12px; }
+.section-header .section-title { margin: 0; }
+.section-header .section-cta { margin-left: auto; }
+@media (max-width: 760px){
+  .section-header { flex-wrap: wrap; gap: 8px; }
+  .section-header .section-cta { width: 100%; display: flex; justify-content: flex-end; }
+}
 
 /* ========== NAVBAR ========== */
 .navbar { position: sticky; top: 0; z-index: 10; background: var(--navbar-bg); backdrop-filter: blur(10px); border-bottom:1px solid var(--navbar-border); }
@@ -110,29 +119,43 @@ body {
 /* pełna szerokość sekcji (wyjście poza .container) */
 .bleed{ position: relative; left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw; width: 100vw; }
 
+/* HERO search panel sizing */
+.search-panel { max-width: 860px; margin-inline: auto; border-radius: 18px; }
+.search-panel .card-body { padding: 14px; }
+.search-row { display: grid; grid-template-columns: 1fr 1fr 120px; gap: 8px; }
+@media (max-width: 760px){ .search-row { grid-template-columns: 1fr; } }
+
 /* ========== LISTA OFERT / KARTY ========== */
 .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 1100px){ .results-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px){ .results-grid { grid-template-columns: 1fr; } }
 
 .offer-card {
-  display: grid; grid-template-columns: 160px 1fr; gap: 14px;
+  display: grid; grid-template-columns: 220px 1fr; gap: 14px;
+  align-items: stretch;
   border: 1px solid var(--border); background: var(--surface);
   border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;
   transition: transform .15s ease, box-shadow .15s ease;
+  min-height: 220px;
 }
 .offer-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(2,6,23,.16); }
-.offer-thumb { width: 100%; height: 180px; object-fit: cover; display: block; }
-.offer-thumb-wrap { position: relative; }
+.offer-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.offer-thumb-wrap { position: relative; height: 100%; }
 .offer-rating { position: absolute; right: 10px; top: 10px; background: color-mix(in srgb, #facc15 35%, var(--surface)); border: 1px solid var(--border); padding: 4px 8px; border-radius: 999px; font-weight: 700; }
-.offer-body { padding: 12px 14px 12px 0; display: grid; gap: 6px; }
+.offer-body { padding: 12px 14px 12px 0; display: flex; flex-direction: column; gap: 6px; }
 .offer-title { margin: 0; font-size: 18px; font-weight: 700; }
 .offer-sub   { margin: 0; color: var(--muted); font-size: 13px; }
 .offer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .offer-price { font-weight: 800; font-size: 17px; }
 .offer-badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
-.offer-actions { display: flex; justify-content: flex-end; }
+.offer-actions { display: flex; justify-content: flex-end; margin-top: auto; }
 .offer-actions .button { padding: 6px 10px; }
+
+/* Larger card variant for home Popularne oferty */
+.offer-card-lg { grid-template-columns: 160px 1fr; min-height: 230px; }
+.offer-card-lg .offer-thumb { height: 100%; object-fit: cover; }
+.offer-card-lg .offer-title { font-size: 19px; }
+.offer-card-lg .date-row .offer-badge { background: color-mix(in srgb, var(--surface) 96%, var(--primary) 4%); }
 
 @media (max-width: 760px){
   .offer-card { grid-template-columns: 1fr; }
@@ -207,7 +230,7 @@ body {
 @media (max-width: 768px) { .gallery-img { height: 320px; } }
 
 /* ========== OFFER PAGE: LAYOUT (content + booking) ========== */
-.offer-shell { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+.offer-shell { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .offer-main { min-width: 0; }
 .booking-right { position: sticky; top: 120px; height: fit-content; z-index: 2; }
 @media (max-width: 1024px) {

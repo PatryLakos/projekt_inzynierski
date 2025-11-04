@@ -96,8 +96,18 @@ export default function OfferPage() {
     };
   }, [id, nav]);
 
+  // If offer has fixed dates from admin panel, prefill and lock them
+  useEffect(() => {
+    if (!offer) return;
+    const norm = (d) => (typeof d === 'string' ? d.slice(0,10) : '');
+    if (offer.start_date) setDateFrom(norm(offer.start_date));
+    if (offer.end_date) setDateTo(norm(offer.end_date));
+  }, [offer]);
+
   const gallery = useMemo(() => {
     if (!offer) return [];
+    const imgs = Array.isArray(offer.images) ? offer.images.filter(Boolean) : [];
+    if (imgs.length) return imgs;
     const seed = encodeURIComponent((offer.title || "offer").replace(/\s+/g, "-"));
     const base = offer.image || `https://picsum.photos/seed/${seed}/1200/800`;
     return [
@@ -156,6 +166,9 @@ export default function OfferPage() {
 
   const ratingValue = Number(offer.rating || 4).toFixed(1);
   const starCount = Math.max(1, Math.min(5, Math.round(offer.rating || 4)));
+  const maxGuests = Math.max(1, Number(offer.capacity || 4));
+  const dateFromLocked = Boolean(offer.start_date);
+  const dateToLocked = Boolean(offer.end_date);
 
   return (
     <>
@@ -216,7 +229,16 @@ export default function OfferPage() {
                   <h3 className="offer-section-title">Opis oferty</h3>
 
                   <div className="tags-row">
-                    <span className="amenity">Wyżywienie: <strong>All inclusive</strong></span>
+                    <span className="amenity">Wyżywienie: <strong>{(() => {
+                      switch (offer.board) {
+                        case 'BB': return 'Śniadania (BB)';
+                        case 'HB': return 'HB';
+                        case 'FB': return 'FB';
+                        case 'AI': return 'All inclusive';
+                        case 'UAI': return 'Ultra All inclusive';
+                        default: return 'All inclusive';
+                      }
+                    })()}</strong></span>
                     <span className="amenity">Długość pobytu: <strong>7 nocy</strong></span>
                     <span className="amenity">Dojazd: <strong>Samolot</strong></span>
                   </div>
@@ -433,18 +455,36 @@ export default function OfferPage() {
           <div className="booking-card">
             <div className="card-body">
               <label className="label">Goście</label>
-              <select className="select" value={guests} onChange={(e) => setGuests(Number(e.target.value))}>
-                <option value={1}>1 dorosły</option>
-                <option value={2}>2 dorosłych</option>
-                <option value={3}>3 dorosłych</option>
-                <option value={4}>4 dorosłych</option>
+              <select
+                className="select"
+                value={Math.min(guests, maxGuests)}
+                onChange={(e) => setGuests(Number(e.target.value))}
+              >
+                {Array.from({ length: maxGuests }).map((_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {i + 1} {i + 1 === 1 ? "dorosły" : "dorosłych"}
+                  </option>
+                ))}
               </select>
 
               <label className="label" style={{ marginTop: 10 }}>Termin</label>
               <div className="row">
-                <input className="input" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-                <input className="input" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                <input
+                  className="input"
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  disabled={dateFromLocked}
+                />
+                <input
+                  className="input"
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  disabled={dateToLocked}
+                />
               </div>
+
 
               <label className="label" style={{ marginTop: 10 }}>Transport</label>
               <select className="select" value={transport} onChange={(e) => setTransport(e.target.value)}>

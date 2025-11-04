@@ -18,9 +18,41 @@ router.post('/', auth, async (req, res) => {
 
     const pool = db();
 
-    // check offer exists
-    const { rows: offerRows } = await pool.query('SELECT price FROM offers WHERE id=$1', [offer_id]);
+    // check offer exists and load constraints
+    const { rows: offerRows } = await pool.query(
+      'SELECT price, start_date as o_start, end_date as o_end, capacity, active FROM offers WHERE id=$1',
+      [offer_id]
+    );
     if (!offerRows[0]) return res.status(404).json({ message: 'offer not found' });
+    const offer = offerRows[0];
+
+    if (offer.active === false) {
+      return res.status(400).json({ message: 'offer is not active' });
+    }
+
+    // Enforce fixed dates if defined on offer
+    const norm = (d) => {
+      try { return new Date(d).toISOString().slice(0,10); } catch { return String(d); }
+    };
+    const reqStart = norm(start_date);
+    const reqEnd = norm(end_date);
+    if (offer.o_start) {
+      const fixedStart = norm(offer.o_start);
+      if (reqStart !== fixedStart) {
+        return res.status(400).json({ message: 'start_date must equal offer start_date' });
+      }
+    }
+    if (offer.o_end) {
+      const fixedEnd = norm(offer.o_end);
+      if (reqEnd !== fixedEnd) {
+        return res.status(400).json({ message: 'end_date must equal offer end_date' });
+      }
+    }
+
+    // Enforce capacity if present
+    if (offer.capacity && Number(guests) > Number(offer.capacity)) {
+      return res.status(400).json({ message: 'guests exceed offer capacity' });
+    }
 
     // check availability (any overlapping non-cancelled booking blocks)
     const { rows: conflict } = await pool.query(
@@ -88,7 +120,8 @@ router.get('/', async (req, res) => {
 router.get('/mine', auth, async (req, res) => {
   try {
     const userId = req.user.id; // zakładam, że middleware auth ustawia req.user.id (UUID)
-    const { rows } = await db.query(
+    const pool = db();
+    const { rows } = await pool.query(
       `
       SELECT
         b.id,

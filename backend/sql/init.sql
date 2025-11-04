@@ -27,20 +27,29 @@ CREATE TABLE IF NOT EXISTS offers (
   location TEXT NOT NULL,
   price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
   currency VARCHAR(3) NOT NULL DEFAULT 'PLN',
-  start_date DATE NOT NULL,
-  end_date DATE NOT NULL,
-  capacity INT NOT NULL DEFAULT 1 CHECK (capacity >= 1),
-  host_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  board VARCHAR(10),
+  rating NUMERIC(2,1) DEFAULT 4.0 CHECK (rating >= 0 AND rating <= 5),
+  image TEXT,
   images JSONB DEFAULT '[]'::jsonb,
+  lat DOUBLE PRECISION,
+  lon DOUBLE PRECISION,
+  amenities JSONB DEFAULT '[]'::jsonb,
+  attractions JSONB DEFAULT '[]'::jsonb,
+  reviews JSONB DEFAULT '[]'::jsonb,
+  -- Optional travel fields (can be NULL)
+  start_date DATE,
+  end_date DATE,
+  capacity INT DEFAULT 1 CHECK (capacity >= 1),
+  host_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- indexes to speed up common queries
-CREATE INDEX IF NOT EXISTS offers_start_date_idx ON offers (start_date);
 CREATE INDEX IF NOT EXISTS offers_location_idx ON offers (location);
 CREATE INDEX IF NOT EXISTS offers_active_idx ON offers (active);
+CREATE INDEX IF NOT EXISTS offers_start_date_idx ON offers (start_date);
 
 -- trigger to update updated_at on row change (optional)
 CREATE OR REPLACE FUNCTION touch_updated_at()

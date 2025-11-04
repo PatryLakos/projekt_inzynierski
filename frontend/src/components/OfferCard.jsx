@@ -1,8 +1,22 @@
 import { Link } from "react-router-dom";
 
-export default function OfferCard({ offer }) {
+export default function OfferCard({ offer, className = "" }) {
+  const fmt = (d) => {
+    if (!d) return "";
+    try { return new Date(d).toLocaleDateString("pl-PL"); } catch { return d; }
+  };
+  const boardLabel = (b) => {
+    switch (b) {
+      case 'BB': return 'Śniadania (BB)';
+      case 'HB': return 'HB';
+      case 'FB': return 'FB';
+      case 'AI': return 'All inclusive';
+      case 'UAI': return 'Ultra All inclusive';
+      default: return 'All inclusive';
+    }
+  };
   return (
-    <article className="offer-card">
+    <article className={`offer-card ${className}`.trim()}>
       <div className="offer-thumb-wrap">
         <img className="offer-thumb" src={offer.image} alt={offer.title} />
         <div className="offer-rating">⭐ {offer.rating}</div>
@@ -12,9 +26,17 @@ export default function OfferCard({ offer }) {
         <h3 className="offer-title">{offer.title}</h3>
         <p className="offer-sub">{offer.location}</p>
 
+        {(offer.start_date || offer.end_date) && (
+          <div className="offer-row date-row" style={{ marginTop: 4, marginBottom: 4 }}>
+            <span className="offer-badge" style={{ fontWeight: 600 }}>
+              {fmt(offer.start_date) || "—"} → {fmt(offer.end_date) || "—"}
+            </span>
+          </div>
+        )}
+
         <div className="offer-row">
           <strong className="offer-price">{offer.price} zł</strong>
-          <span className="offer-badge">All inclusive</span>
+          <span className="offer-badge">{boardLabel(offer.board)}</span>
         </div>
 
         <div className="offer-actions">
