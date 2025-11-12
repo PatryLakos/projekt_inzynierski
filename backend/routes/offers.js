@@ -13,7 +13,7 @@ router.get('/', async (req, res) => {
     const pool = db();
     const { rows } = await pool.query(
       `SELECT id, title, description, location, price, currency, board,
-              rating, image, images, lat, lon, amenities, attractions, reviews,
+        rating, image, images, lat, lon, amenities, attractions,
               start_date, end_date, capacity, host_user_id, active, created_at, updated_at
        FROM offers
        ORDER BY start_date ASC
@@ -42,8 +42,7 @@ router.post('/', async (req, res) => {
       lat = null,
       lon = null,
       amenities = [],
-      attractions = [],
-      reviews = [],
+  attractions = [],
       start_date,
       end_date,
       capacity = 1,
@@ -87,17 +86,16 @@ router.post('/', async (req, res) => {
   const imgs = Array.isArray(req.body.images) ? req.body.images : [];
   const amen = Array.isArray(amenities) ? amenities : [];
   const attr = Array.isArray(attractions) ? attractions : [];
-  const revs = Array.isArray(reviews) ? reviews : [];
 
     const pool = db();
     const insertSql = `
       INSERT INTO offers
-        (title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions, reviews,
+        (title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions,
          start_date, end_date, capacity, host_user_id, active)
       VALUES
-        ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12::jsonb,$13::jsonb,$14::jsonb,
-         $15,$16,$17,$18,$19)
-      RETURNING id, title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions, reviews,
+        ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12::jsonb,$13::jsonb,
+         $14,$15,$16,$17,$18)
+      RETURNING id, title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions,
                 start_date, end_date, capacity, host_user_id, active, created_at;
     `;
     const params = [
@@ -114,7 +112,6 @@ router.post('/', async (req, res) => {
       lon === null ? null : Number(lon),
       JSON.stringify(amen),
       JSON.stringify(attr),
-      JSON.stringify(revs),
       start_date || null,
       end_date || null,
       parsedCapacity,
@@ -140,7 +137,7 @@ router.get('/:id', async (req, res) => {
     const pool = db();
     const { rows } = await pool.query(
       `SELECT id, title, description, location, price, currency, board,
-              rating, image, images, lat, lon, amenities, attractions, reviews,
+        rating, image, images, lat, lon, amenities, attractions,
               start_date, end_date, capacity, host_user_id, active, created_at, updated_at
        FROM offers WHERE id=$1 LIMIT 1`,
       [id]

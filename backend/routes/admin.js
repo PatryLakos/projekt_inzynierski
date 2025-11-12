@@ -59,9 +59,8 @@ router.put('/offers/:id', auth, requireAdmin, async (req, res) => {
     setIfProvided('images', (v) => (Array.isArray(v) ? v : []));
     setIfProvided('lat', (v) => (v === undefined ? prev.lat : (v === null || v === '' ? null : Number(v))));
     setIfProvided('lon', (v) => (v === undefined ? prev.lon : (v === null || v === '' ? null : Number(v))));
-    setIfProvided('amenities', (v) => (Array.isArray(v) ? v : []));
-    setIfProvided('attractions', (v) => (Array.isArray(v) ? v : []));
-    setIfProvided('reviews', (v) => (Array.isArray(v) ? v : []));
+  setIfProvided('amenities', (v) => (Array.isArray(v) ? v : []));
+  setIfProvided('attractions', (v) => (Array.isArray(v) ? v : []));
     setIfProvided('start_date', (v) => (v || null));
     setIfProvided('end_date', (v) => (v || null));
     setIfProvided('capacity', (v) => (v === undefined ? prev.capacity : parseInt(v, 10)));
@@ -107,8 +106,8 @@ router.put('/offers/:id', auth, requireAdmin, async (req, res) => {
         case 'images':
         case 'amenities':
         case 'attractions':
-        case 'reviews':
-          push(k, JSON.stringify(v), '::jsonb');
+          // Ensure JSONB columns receive proper JSON strings and cast
+          push(k, JSON.stringify(v ?? []), '::jsonb');
           break;
         default:
           push(k, v);

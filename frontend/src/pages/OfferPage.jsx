@@ -1,109 +1,137 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { getOffer } from "../api/offers";
+import { useParams } from "react-router-dom";
+import { getOffer, getOfferReviews, addOfferReview } from "../api/offers";
+import { useAuth } from "../features/auth/AuthContext";
 import WeatherWidget from "../components/WeatherWidget";
 import MapWidget from "../components/MapWidget";
 
+// Ikony i etykiety udogodnień
 const AMENITY_META = {
   pool: { label: "Basen", icon: "🏊" },
-  kidsPool: { label: "Basen dla dzieci", icon: "🛝" },
+  kidsPool: { label: "Basen dla dzieci", icon: "🧒" },
   beach: { label: "Plaża", icon: "🏖️" },
-  wifi: { label: "Wi-Fi", icon: "📶" },
+  wifi: { label: "Wi‑Fi", icon: "📶" },
   ac: { label: "Klimatyzacja", icon: "❄️" },
   spa: { label: "SPA", icon: "💆" },
-  sauna: { label: "Sauna", icon: "🧖" },
-  hammam: { label: "Hammam", icon: "🧖‍♂️" },
-  gym: { label: "Siłownia", icon: "🏋️" },
-  parking: { label: "Parking", icon: "🅿️" },
-  airportTransfer: { label: "Transfer lotniskowy", icon: "🛬" },
-  wheelchair: { label: "Udog. dla niepełnosprawnych", icon: "♿" },
-  nonSmoking: { label: "Pokoje dla niepalących", icon: "🚭" },
-  pets: { label: "Zwierzęta mile widziane", icon: "🐾" },
   restaurant: { label: "Restauracja", icon: "🍽️" },
-  aLaCarte: { label: "Restauracje à la carte", icon: "🍱" },
+  aLaCarte: { label: "A la carte", icon: "🍷" },
   bar: { label: "Bar", icon: "🍹" },
-  coffeeTea: { label: "Kawa/herbata w pokoju", icon: "☕" },
-  minibar: { label: "Minibar", icon: "🥤" },
-  roomService: { label: "Room service", icon: "🛎️" },
-  laundry: { label: "Pralnia", icon: "🧺" },
-  waterSports: { label: "Sporty wodne", icon: "🚤" },
+  waterSports: { label: "Sporty wodne", icon: "🏄" },
   diving: { label: "Nurkowanie", icon: "🤿" },
   tennis: { label: "Kort tenisowy", icon: "🎾" },
-  balcony: { label: "Balkon/taras", icon: "🛋️" },
-  seaView: { label: "Widok na morze", icon: "🌅" },
-  tv: { label: "TV satelitarna", icon: "📺" },
+  airportTransfer: { label: "Transfer lotniskowy", icon: "🚐" },
+  parking: { label: "Parking", icon: "🅿️" },
+  wheelchair: { label: "Udog. dla niepełnosp.", icon: "♿" },
+  nonSmoking: { label: "Dla niepalących", icon: "🚭" },
+  coffeeTea: { label: "Kawa/herbata", icon: "☕" },
+  minibar: { label: "Minibar", icon: "🧊" },
+  roomService: { label: "Room service", icon: "🛎️" },
+  laundry: { label: "Pralnia", icon: "🧺" },
+  balcony: { label: "Balkon", icon: "🧍" },
+  seaView: { label: "Widok na morze", icon: "🌊" },
+  tv: { label: "TV", icon: "📺" },
   safe: { label: "Sejf", icon: "🔒" },
-  hairdryer: { label: "Suszarka", icon: "💇‍♀️" },
+  hairdryer: { label: "Suszarka", icon: "🌀" },
 };
+
+function formatDate(d) {
+  if (!d) return "";
+  try {
+    const dt = new Date(d);
+    return dt.toLocaleDateString("pl-PL");
+  } catch {
+    return d;
+  }
+}
+
+function diffNights(from, to) {
+  if (!from || !to) return 0;
+  const a = new Date(from);
+  const b = new Date(to);
+  const ms = b - a;
+  return ms > 0 ? Math.round(ms / (1000 * 60 * 60 * 24)) : 0;
+}
 
 export default function OfferPage() {
   const { id } = useParams();
-  const nav = useNavigate();
+  const auth = useAuth();
 
+  // Dane oferty i stan ładowania
   const [offer, setOffer] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeId, setActiveId] = useState("photos");
 
-  // Booking state (prawy panel)
+  // Zakładki i aktywna sekcja
+  const [tabs] = useState([
+    { id: "opis", label: "Opis" },
+    { id: "weather", label: "Pogoda" },
+    { id: "mapa", label: "Mapa" },
+    { id: "attractions", label: "Atrakcje" },
+    { id: "reviews", label: "Opinie" },
+  ]);
+  const [activeId, setActiveId] = useState("opis");
+
+  // Rezerwacja – prawa kolumna
   const [guests, setGuests] = useState(2);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [transport, setTransport] = useState("Samolot");
   const [city, setCity] = useState("Warszawa");
-  const [board, setBoard] = useState("HB");
+  const [board, setBoard] = useState("AI");
+  const [showDateEditor, setShowDateEditor] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
 
-  const nights = useMemo(() => {
-    if (!dateFrom || !dateTo) return 0;
-    const a = new Date(dateFrom);
-    const b = new Date(dateTo);
-    const diff = Math.ceil((b - a) / (1000 * 60 * 60 * 24));
-    return Math.max(0, diff);
-  }, [dateFrom, dateTo]);
+  // Opinie
+  const [reviewsList, setReviewsList] = useState([]);
+  const [newText, setNewText] = useState("");
+  const [newRating, setNewRating] = useState(5);
+  const [adding, setAdding] = useState(false);
 
-  const basePerPerson = useMemo(() => Number(offer?.price || 0), [offer]);
-  const total = useMemo(
-    () => basePerPerson * Math.max(1, guests),
-    [basePerPerson, guests]
-  );
-
-  const tabs = useMemo(
-    () => [
-      { id: "opis", label: "Opis oferty" },
-      { id: "weather", label: "Pogoda" },
-      { id: "mapa", label: "Mapa" },
-      { id: "attractions", label: "Co ciekawego?" },
-      { id: "reviews", label: "Opinie" },
-    ],
-    []
-  );
-
+  // Pobieranie oferty
   useEffect(() => {
-    let alive = true;
+    let active = true;
     setLoading(true);
-    getOffer(id)
-      .then((o) => {
-        if (!alive) return;
-        setOffer(o);
-        setLoading(false);
+    (async () => {
+      try {
+        const data = await getOffer(id);
+        if (active) setOffer(data);
+      } catch (e) {
+        // Można dodać obsługę 404
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  // Pobranie opinii
+  useEffect(() => {
+    let active = true;
+    if (!id) return;
+    getOfferReviews(id)
+      .then((r) => {
+        if (active) setReviewsList(Array.isArray(r) ? r : []);
       })
       .catch(() => {
-        setLoading(false);
-        nav("/search");
+        if (active) setReviewsList([]);
       });
     return () => {
-      alive = false;
+      active = false;
     };
-  }, [id, nav]);
+  }, [id]);
 
-  // If offer has fixed dates from admin panel, prefill and lock them
+  // Jeżeli oferta ma narzucone terminy – ustaw i zablokuj
   useEffect(() => {
     if (!offer) return;
-    const norm = (d) => (typeof d === 'string' ? d.slice(0,10) : '');
+    const norm = (d) => (typeof d === "string" ? d.slice(0, 10) : "");
     if (offer.start_date) setDateFrom(norm(offer.start_date));
     if (offer.end_date) setDateTo(norm(offer.end_date));
+    // Ujednolicenie wyżywienia: panel po prawej i opis korzystają z tego samego wyboru
+    if (offer.board) setBoard(offer.board);
   }, [offer]);
 
+  // Galeria obrazków
   const gallery = useMemo(() => {
     if (!offer) return [];
     const imgs = Array.isArray(offer.images) ? offer.images.filter(Boolean) : [];
@@ -119,6 +147,7 @@ export default function OfferPage() {
     ];
   }, [offer]);
 
+  // Obserwacja sekcji dla subnava
   useEffect(() => {
     const els = tabs.map((t) => document.getElementById(t.id)).filter(Boolean);
     if (!els.length) return;
@@ -141,7 +170,7 @@ export default function OfferPage() {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Full-width gallery scroll
+  // Galeria – przewijanie
   const trackRef = useRef(null);
   const scrollByStep = (dir) => {
     const el = trackRef.current;
@@ -149,6 +178,17 @@ export default function OfferPage() {
     const step = Math.round(el.clientWidth * 0.9) * dir;
     el.scrollBy({ left: step, behavior: "smooth" });
   };
+
+  // Wyliczenia ceny
+  const nights = useMemo(() => diffNights(dateFrom, dateTo), [dateFrom, dateTo]);
+  // Cena za 1 osobę pobierana bezpośrednio z bazy (offer.price)
+  const basePerPerson = useMemo(() => {
+    return Math.max(0, Number(offer?.price ?? offer?.price_per_night ?? 0));
+  }, [offer]);
+  // Suma = cena za 1 os. * liczba osób
+  const total = useMemo(() => {
+    return Math.max(0, Math.round(basePerPerson * Math.max(1, guests)));
+  }, [basePerPerson, guests]);
 
   if (loading) {
     return (
@@ -169,6 +209,7 @@ export default function OfferPage() {
   const maxGuests = Math.max(1, Number(offer.capacity || 4));
   const dateFromLocked = Boolean(offer.start_date);
   const dateToLocked = Boolean(offer.end_date);
+  const lockedOptions = dateFromLocked && dateToLocked;
 
   return (
     <>
@@ -229,22 +270,45 @@ export default function OfferPage() {
                   <h3 className="offer-section-title">Opis oferty</h3>
 
                   <div className="tags-row">
-                    <span className="amenity">Wyżywienie: <strong>{(() => {
-                      switch (offer.board) {
-                        case 'BB': return 'Śniadania (BB)';
-                        case 'HB': return 'HB';
-                        case 'FB': return 'FB';
-                        case 'AI': return 'All inclusive';
-                        case 'UAI': return 'Ultra All inclusive';
-                        default: return 'All inclusive';
-                      }
-                    })()}</strong></span>
-                    <span className="amenity">Długość pobytu: <strong>7 nocy</strong></span>
-                    <span className="amenity">Dojazd: <strong>Samolot</strong></span>
+                    {/* Wyżywienie z oferty, a jeśli brak – z aktualnego wyboru po prawej */}
+                    <span className="amenity">
+                      Wyżywienie: {" "}
+                      <strong>{(() => {
+                        // Preferuj aktualny wybór z panelu (board), a jeśli pusty – z oferty
+                        const code = (board || offer.board || "").toString();
+                        switch (code) {
+                          case "BB": return "Śniadania (BB)";
+                          case "HB": return "HB";
+                          case "FB": return "FB";
+                          case "AI": return "All inclusive";
+                          case "UAI": return "Ultra All inclusive";
+                          default: return "—";
+                        }
+                      })()}</strong>
+                    </span>
+                    {/* Długość pobytu na podstawie wybranych dat */}
+                    <span className="amenity">
+                      Długość pobytu: {" "}
+                      <strong>{(() => {
+                        const n = Number(nights) || 0;
+                        if (n <= 0) return "—";
+                        const lastTwo = n % 100;
+                        const last = n % 10;
+                        const word = (lastTwo >= 12 && lastTwo <= 14)
+                          ? "nocy"
+                          : (last === 1 ? "noc" : (last >= 2 && last <= 4 ? "noce" : "nocy"));
+                        return `${n} ${word}`;
+                      })()}</strong>
+                    </span>
+                    {/* Dojazd – z aktualnego wyboru po prawej (jeśli oferta nie narzuca) */}
+                    <span className="amenity">
+                      Dojazd: {" "}
+                      <strong>{transport || "—"}</strong>
+                    </span>
                   </div>
 
                   <div className="offer-description">
-                    {offer.description.split("\n").map((line, i) =>
+                    {(offer.description || "").split("\n").map((line, i) =>
                       line.trim() ? <p key={i}>{line}</p> : <br key={i} />
                     )}
                   </div>
@@ -262,7 +326,7 @@ export default function OfferPage() {
                           "aLaCarte", "bar", "waterSports", "diving", "tennis",
                           "airportTransfer", "parking", "wheelchair", "nonSmoking",
                           "coffeeTea", "minibar", "roomService", "laundry",
-                          "balcony", "seaView", "tv", "safe", "hairdryer"
+                          "balcony", "seaView", "tv", "safe", "hairdryer",
                         ]
                     ).map((k) => {
                       const a = AMENITY_META[k] || { label: k, icon: "•" };
@@ -335,113 +399,122 @@ export default function OfferPage() {
               <div className="card-body">
                 <h3 className="offer-section-title" style={{ marginBottom: 8 }}>Opinie</h3>
                 {(() => {
-                  const reviews = offer.reviews || [];
-                  if (reviews.length === 0) {
-                    return <p className="muted">Brak opinii dla tej oferty.</p>;
-                  }
-                  const avg =
-                    Math.round(
-                      (reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length) * 10
-                    ) / 10;
+                  const reviews = reviewsList || [];
+                  const hasAny = reviews.length > 0;
+                  const avg = hasAny
+                    ? Math.round((reviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviews.length) * 10) / 10
+                    : 0;
 
                   return (
                     <>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 12,
-                          marginBottom: 12,
-                        }}
-                      >
-                        <div style={{ fontWeight: 800, fontSize: 22 }}>
-                          {avg.toFixed(1)}{" "}
-                          <span className="muted" style={{ fontSize: 14 }}>/ 5</span>
-                        </div>
+                      {hasAny ? (
                         <div
-                          aria-label={`Średnia ${avg} na 5`}
-                          style={{ display: "flex", gap: 4 }}
+                          style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}
                         >
-                          {Array.from({
-                            length: Math.max(1, Math.min(5, Math.round(avg))),
-                          }).map((_, i) => (
-                            <span key={i} aria-hidden>
-                              ⭐
-                            </span>
-                          ))}
+                          <div style={{ fontWeight: 800, fontSize: 22 }}>
+                            {avg.toFixed(1)} <span className="muted" style={{ fontSize: 14 }}>/ 5</span>
+                          </div>
+                          <div aria-label={`Średnia ${avg} na 5`} style={{ display: "flex", gap: 4 }}>
+                            {Array.from({ length: Math.max(1, Math.min(5, Math.round(avg))) }).map((_, i) => (
+                              <span key={i} aria-hidden>⭐</span>
+                            ))}
+                          </div>
+                          <span className="muted">({reviews.length} opinii)</span>
                         </div>
-                        <span className="muted">({reviews.length} opinii)</span>
-                      </div>
+                      ) : (
+                        <p className="muted" style={{ margin: 0 }}>Brak opinii dla tej oferty.</p>
+                      )}
 
-                      <ul
-                        className="review-list"
-                        style={{
-                          listStyle: "none",
-                          padding: 0,
-                          margin: 0,
-                          display: "grid",
-                          gap: 12,
-                        }}
-                      >
-                        {reviews.map((r) => (
-                          <li
-                            key={r.id}
-                            className="review-item"
-                            style={{
-                              border: "1px solid var(--border)",
-                              background: "var(--surface)",
-                              borderRadius: 12,
-                              padding: 12,
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: "flex",
-                                gap: 12,
-                                alignItems: "flex-start",
-                              }}
+                      {hasAny && (
+                        <ul
+                          className="review-list"
+                          style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 12 }}
+                        >
+                          {reviews.map((r) => (
+                            <li
+                              key={r.id}
+                              className="review-item"
+                              style={{ border: "1px solid var(--border)", background: "var(--surface)", borderRadius: 12, padding: 12 }}
                             >
-                              <div
-                                className="avatar"
-                                aria-hidden
-                                style={{
-                                  width: 40,
-                                  height: 40,
-                                  borderRadius: "50%",
-                                  background: "var(--elev)",
-                                  display: "grid",
-                                  placeItems: "center",
-                                  fontWeight: 700,
-                                }}
-                              >
-                                {r.author?.[0]?.toUpperCase() || "?"}
-                              </div>
-                              <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                                 <div
-                                  style={{
-                                    display: "flex",
-                                    gap: 8,
-                                    alignItems: "center",
-                                    flexWrap: "wrap",
-                                  }}
+                                  className="avatar"
+                                  aria-hidden
+                                  style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--elev)", display: "grid", placeItems: "center", fontWeight: 700 }}
                                 >
-                                  <strong>{r.author || "Gość"}</strong>
-                                  <span className="muted" style={{ fontSize: 12 }}>
-                                    {r.date}
-                                  </span>
-                                  <span
-                                    style={{ marginLeft: "auto" }}
-                                    aria-label={`Ocena ${r.rating} na 5`}
-                                  >
-                                    {Number(r.rating).toFixed(1)} ⭐
-                                  </span>
+                                  {(r.author_name || "?")?.[0]?.toUpperCase() || "?"}
                                 </div>
-                                <p style={{ margin: "6px 0 0" }}>{r.text}</p>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                                    <strong>{r.author_name || "Gość"}</strong>
+                                    <span className="muted" style={{ fontSize: 12 }}>
+                                      {new Date(r.created_at).toLocaleDateString("pl-PL")}
+                                    </span>
+                                    <span style={{ marginLeft: "auto" }} aria-label={`Ocena ${r.rating} na 5`}>
+                                      {Number(r.rating).toFixed(1)} ⭐
+                                    </span>
+                                  </div>
+                                  <p style={{ margin: "6px 0 0" }}>{r.text}</p>
+                                </div>
                               </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {/* Dodanie opinii – tylko dla zalogowanych */}
+                      <div style={{ marginTop: 12 }}>
+                        {auth?.isAuthenticated ? (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (!newText.trim()) return;
+                              setAdding(true);
+                              try {
+                                await addOfferReview(id, { rating: newRating, text: newText.trim() });
+                                const fresh = await getOfferReviews(id);
+                                setReviewsList(Array.isArray(fresh) ? fresh : []);
+                                try {
+                                  const updated = await getOffer(id);
+                                  setOffer(updated);
+                                } catch {}
+                                setNewText("");
+                                setNewRating(5);
+                              } catch {}
+                              setAdding(false);
+                            }}
+                            style={{ display: "grid", gap: 8 }}
+                          >
+                            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                              <label>Ocena:</label>
+                              <select
+                                value={newRating}
+                                onChange={(e) => setNewRating(Number(e.target.value))}
+                                className="select"
+                                style={{ width: 120 }}
+                              >
+                                {[5, 4, 3, 2, 1].map((v) => (
+                                  <option key={v} value={v}>{v}</option>
+                                ))}
+                              </select>
                             </div>
-                          </li>
-                        ))}
-                      </ul>
+                            <textarea
+                              className="input"
+                              rows={3}
+                              placeholder="Twoja opinia"
+                              value={newText}
+                              onChange={(e) => setNewText(e.target.value)}
+                            />
+                            <button className="button" disabled={adding || !newText.trim()}>
+                              {adding ? "Wysyłanie…" : "Dodaj opinię"}
+                            </button>
+                          </form>
+                        ) : (
+                          <p className="muted" style={{ marginTop: 8 }}>
+                            Zaloguj się, aby dodać opinię. <a href="/login">Przejdź do logowania</a>
+                          </p>
+                        )}
+                      </div>
                     </>
                   );
                 })()}
@@ -452,99 +525,164 @@ export default function OfferPage() {
 
         {/* PRAWA kolumna – sticky rezerwacja */}
         <aside className="booking-right">
-          <div className="booking-card">
-            <div className="card-body">
-              <label className="label">Goście</label>
-              <select
-                className="select"
-                value={Math.min(guests, maxGuests)}
-                onChange={(e) => setGuests(Number(e.target.value))}
-              >
-                {Array.from({ length: maxGuests }).map((_, i) => (
-                  <option key={i + 1} value={i + 1}>
-                    {i + 1} {i + 1 === 1 ? "dorosły" : "dorosłych"}
-                  </option>
-                ))}
-              </select>
-
-              <label className="label" style={{ marginTop: 10 }}>Termin</label>
-              <div className="row">
-                <input
-                  className="input"
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  disabled={dateFromLocked}
-                />
-                <input
-                  className="input"
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  disabled={dateToLocked}
-                />
-              </div>
-
-
-              <label className="label" style={{ marginTop: 10 }}>Transport</label>
-              <select className="select" value={transport} onChange={(e) => setTransport(e.target.value)}>
-                <option>Samolot</option>
-                <option>Autokar</option>
-                <option>Własny dojazd</option>
-              </select>
-
-              <label className="label" style={{ marginTop: 10 }}>Wylot z</label>
-              <select className="select" value={city} onChange={(e) => setCity(e.target.value)}>
-                <option>Warszawa</option>
-                <option>Kraków</option>
-                <option>Gdańsk</option>
-                <option>Wrocław</option>
-                <option>Poznań</option>
-              </select>
-
-              <label className="label" style={{ marginTop: 10 }}>Wyżywienie</label>
-              <select className="select" value={board} onChange={(e) => setBoard(e.target.value)}>
-                <option value="BB">Śniadania (BB)</option>
-                <option value="HB">Śniadania i obiadokolacje (HB)</option>
-                <option value="AI">All Inclusive (AI)</option>
-              </select>
-
-              <div className="booking-price">
-                {total.toLocaleString("pl-PL")} zł
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {nights > 0 ? `/${guests} os., ${nights} nocy` : "/za wszystkich"}
+          <div className="booking-card booking-modern">
+            <div className="card-body" style={{ display: "grid", gap: 10 }}>
+              {/* Dorośli */}
+              <div className="field">
+                <div className="label">Dorośli</div>
+                <div className="control">
+                  <span className="icon" aria-hidden>👤</span>
+                  <select
+                    className="select"
+                    value={Math.min(guests, maxGuests)}
+                    onChange={(e) => setGuests(Number(e.target.value))}
+                  >
+                    {Array.from({ length: maxGuests }).map((_, i) => (
+                      <option key={i + 1} value={i + 1}>
+                        {i + 1} {i + 1 === 1 ? "dorosły" : "dorosłych"}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
-              <button className="button primary" style={{ width: "100%" }}>
-                Zarezerwuj
-              </button>
+              {/* Termin jako jedno pole wyświetlające zakres + editor po kliknięciu */}
+              <div className="field">
+                <div className="label">Termin</div>
+                <button
+                  type="button"
+                  className="display"
+                  onClick={() => setShowDateEditor((v) => !v)}
+                  aria-expanded={showDateEditor}
+                >
+                  <span className="icon" aria-hidden>📅</span>
+                  {dateFrom && dateTo
+                    ? `${formatDate(dateFrom)} - ${formatDate(dateTo)}${nights ? ` / ${nights} nocy` : ""}`
+                    : "Wybierz daty"}
+                </button>
+                {showDateEditor && (
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <div className={dateFromLocked ? "tooltip-wrap" : ""} data-tip={dateFromLocked ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                      <input
+                        className="input"
+                        type="date"
+                        value={dateFrom}
+                        onChange={(e) => setDateFrom(e.target.value)}
+                        disabled={dateFromLocked}
+                        aria-disabled={dateFromLocked}
+                      />
+                    </div>
+                    <div className={dateToLocked ? "tooltip-wrap" : ""} data-tip={dateToLocked ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                      <input
+                        className="input"
+                        type="date"
+                        value={dateTo}
+                        onChange={(e) => setDateTo(e.target.value)}
+                        disabled={dateToLocked}
+                        aria-disabled={dateToLocked}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
 
+              {/* Transport (często stały) */}
+              <div className="field">
+                <div className="label">Transport</div>
+                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                  <span className="icon" aria-hidden>✈️</span>
+                  <select
+                    className="select"
+                    value={transport}
+                    onChange={(e) => setTransport(e.target.value)}
+                    disabled={lockedOptions}
+                    aria-disabled={lockedOptions}
+                  >
+                    <option>Samolot</option>
+                    <option>Autokar</option>
+                    <option>Własny dojazd</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Wylot */}
+              <div className="field">
+                <div className="label">Wylot z</div>
+                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                  <span className="icon" aria-hidden>📍</span>
+                  <select
+                    className="select"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    disabled={lockedOptions}
+                    aria-disabled={lockedOptions}
+                  >
+                    <option>Warszawa</option>
+                    <option>Kraków</option>
+                    <option>Gdańsk</option>
+                    <option>Wrocław</option>
+                    <option>Poznań</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Wyżywienie (często stałe) */}
+              <div className="field">
+                <div className="label">Wyżywienie</div>
+                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                  <span className="icon" aria-hidden>🍽️</span>
+                  <select
+                    className="select"
+                    value={board}
+                    onChange={(e) => setBoard(e.target.value)}
+                    disabled={lockedOptions}
+                    aria-disabled={lockedOptions}
+                  >
+                    <option value="BB">Śniadania (BB)</option>
+                    <option value="HB">Śniadania i obiadokolacje (HB)</option>
+                    <option value="AI">All Inclusive (AI)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Cena (razem za wybraną liczbę osób) + CTA */}
+              <div className="booking-price booking-price-large">
+                {total.toLocaleString("pl-PL")} zł
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {(() => {
+                    const n = Math.max(1, guests);
+                    const osoba = n === 1 ? "osobę" : (n >= 2 && n <= 4 ? "osoby" : "osób");
+                    return `za ${n} ${osoba}${nights > 0 ? `, ${nights} nocy` : ""}`;
+                  })()}
+                </div>
+              </div>
+              <button className="button cta" style={{ width: "100%" }}>Kup Teraz</button>
+
+              {/* Podsumowanie */}
               <details
-                className="summary"
+                className="booking-summary"
                 open={showSummary}
                 onToggle={(e) => setShowSummary(e.currentTarget.open)}
-                style={{ marginTop: 12 }}
               >
                 <summary>Podsumowanie ceny</summary>
                 <div className="summary-box">
                   <div className="summary-row">
-                    <span>Cena bazowa</span>
-                    <span>{basePerPerson.toLocaleString("pl-PL")} zł / os.</span>
+                    <span>Cena za 1 osobę</span>
+                    <span>{basePerPerson.toLocaleString("pl-PL")} zł</span>
                   </div>
                   <div className="summary-row">
-                    <span>Goście</span>
+                    <span>Liczba osób</span>
                     <span>{guests}</span>
                   </div>
-                  {nights > 0 && (
-                    <div className="summary-row">
-                      <span>Liczba nocy</span>
-                      <span>{nights}</span>
+                  {Array.from({ length: guests }).map((_, i) => (
+                    <div className="summary-row child" key={i}>
+                      <span>{`Dorosły ${i + 1}`}</span>
+                      <span>{basePerPerson.toLocaleString("pl-PL")} zł</span>
                     </div>
-                  )}
-                  <div className="summary-row total">
+                  ))}
+                  <div className="summary-row">
                     <span>Razem</span>
-                    <span>{total.toLocaleString("pl-PL")} zł</span>
+                    <span><strong>{total.toLocaleString("pl-PL")} zł</strong></span>
                   </div>
                 </div>
               </details>

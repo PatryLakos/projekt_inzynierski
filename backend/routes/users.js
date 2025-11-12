@@ -88,8 +88,11 @@ router.get('/me', async (req, res) => {
     if (!rows[0]) return res.status(401).json({ message: 'invalid token' });
     res.json(rows[0]);
   } catch (err) {
+    if (err && err.name === 'TokenExpiredError') {
+      return res.status(401).json({ message: 'token expired', code: 'TOKEN_EXPIRED' });
+    }
     console.error('GET /api/users/me error:', err);
-    res.status(401).json({ message: 'invalid token' });
+    res.status(401).json({ message: 'invalid token', code: 'TOKEN_INVALID' });
   }
 });
 

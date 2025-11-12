@@ -15,7 +15,11 @@ export async function auth(req, res, next) {
     req.user = rows[0];
     next();
   } catch (err) {
+    if (err && err.name === 'TokenExpiredError') {
+      // nie zalewajmy logów przy wygasłym tokenie
+      return res.status(401).json({ message: 'token expired', code: 'TOKEN_EXPIRED' });
+    }
     console.error('auth middleware error:', err);
-    return res.status(401).json({ message: 'invalid token' });
+    return res.status(401).json({ message: 'invalid token', code: 'TOKEN_INVALID' });
   }
 }

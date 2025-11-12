@@ -35,7 +35,6 @@ CREATE TABLE IF NOT EXISTS offers (
   lon DOUBLE PRECISION,
   amenities JSONB DEFAULT '[]'::jsonb,
   attractions JSONB DEFAULT '[]'::jsonb,
-  reviews JSONB DEFAULT '[]'::jsonb,
   -- Optional travel fields (can be NULL)
   start_date DATE,
   end_date DATE,
@@ -89,3 +88,15 @@ CREATE TRIGGER bookings_touch_updated_at
 BEFORE UPDATE ON bookings
 FOR EACH ROW
 EXECUTE PROCEDURE touch_updated_at();
+
+-- Reviews table (normalized opinions per offer)
+CREATE TABLE IF NOT EXISTS reviews (
+  id SERIAL PRIMARY KEY,
+  offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+  author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  rating NUMERIC(2,1) NOT NULL CHECK (rating >= 0 AND rating <= 5),
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS reviews_offer_idx ON reviews (offer_id);
