@@ -18,8 +18,8 @@ router.get('/users', auth, requireAdmin, async (_req, res) => {
 // Offers list
 router.get('/offers', auth, requireAdmin, async (_req, res) => {
   const { rows } = await db().query(
-    `SELECT id, title, location, price, currency, board, start_date, end_date,
-            capacity, host_user_id, active, images, created_at, updated_at
+    `SELECT id, title, location, price, currency, board,
+            capacity, host_user_id, active, images, default_departure_id, created_at, updated_at
      FROM offers
      ORDER BY created_at DESC`
   );
@@ -61,10 +61,9 @@ router.put('/offers/:id', auth, requireAdmin, async (req, res) => {
     setIfProvided('lon', (v) => (v === undefined ? prev.lon : (v === null || v === '' ? null : Number(v))));
   setIfProvided('amenities', (v) => (Array.isArray(v) ? v : []));
   setIfProvided('attractions', (v) => (Array.isArray(v) ? v : []));
-    setIfProvided('start_date', (v) => (v || null));
-    setIfProvided('end_date', (v) => (v || null));
     setIfProvided('capacity', (v) => (v === undefined ? prev.capacity : parseInt(v, 10)));
     setIfProvided('active', (v) => (v === undefined ? prev.active : !!v));
+    setIfProvided('default_departure_id', (v) => (v == null || v === '' ? null : parseInt(v, 10)));
 
     // validations
     if (fields.price != null && (Number.isNaN(fields.price) || fields.price < 0)) {
@@ -73,16 +72,7 @@ router.put('/offers/:id', auth, requireAdmin, async (req, res) => {
     if (fields.capacity != null && (Number.isNaN(fields.capacity) || fields.capacity < 1)) {
       return res.status(400).json({ message: 'capacity must be integer >= 1' });
     }
-    const iso = /^\d{4}-\d{2}-\d{2}$/;
-    const hasStart = Object.prototype.hasOwnProperty.call(fields, 'start_date');
-    const hasEnd = Object.prototype.hasOwnProperty.call(fields, 'end_date');
-    const start = hasStart ? fields.start_date : prev.start_date;
-    const end = hasEnd ? fields.end_date : prev.end_date;
-    if (start && !iso.test(start)) return res.status(400).json({ message: 'start_date must be ISO YYYY-MM-DD' });
-    if (end && !iso.test(end)) return res.status(400).json({ message: 'end_date must be ISO YYYY-MM-DD' });
-    if (start && end && new Date(start) > new Date(end)) {
-      return res.status(400).json({ message: 'start_date must be before or equal to end_date' });
-    }
+    // dates removed; managed via offer_departures
 
   const sets = [];
     const vals = [];
@@ -98,6 +88,17 @@ router.put('/offers/:id', auth, requireAdmin, async (req, res) => {
       const allowed = ['BB','HB','FB','AI','UAI'];
       if (!allowed.includes(String(fields.board))) {
         return res.status(400).json({ message: 'board must be one of BB, HB, FB, AI, UAI or null' });
+      }
+    }
+
+    // validate default_departure_id belongs to this offer (if provided)
+    if (Object.prototype.hasOwnProperty.call(fields, 'default_departure_id') && fields.default_departure_id != null) {
+      const { rows: depCheck } = await pool.query(
+        'SELECT id FROM offer_departures WHERE id=$1 AND offer_id=$2',
+        [fields.default_departure_id, id]
+      );
+      if (!depCheck[0]) {
+        return res.status(400).json({ message: 'default_departure_id must refer to an existing departure of this offer' });
       }
     }
 

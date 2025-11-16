@@ -4,6 +4,8 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useBooking } from "../features/search/booking/BookingContext";
+import { createBooking } from "../api/bookings";
+import { useAuth } from "../features/auth/AuthContext";
 
 const TravellerSchema = z.object({
   firstName: z.string().min(2, "Imię jest wymagane"),
@@ -19,6 +21,7 @@ const FormSchema = z.object({
 export default function CheckoutPage() {
   const nav = useNavigate();
   const { selectedOffer, travellers, setTravellers, clear } = useBooking();
+  const auth = useAuth();
 
   useEffect(() => {
     if (!selectedOffer) nav("/", { replace: true });
@@ -34,10 +37,29 @@ export default function CheckoutPage() {
 
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "travellers" });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setTravellers(data.travellers);
-    clear();
-    nav("/checkout/success", { replace: true, state: { offer: selectedOffer } });
+    if (!auth?.isAuthenticated) {
+      nav('/login');
+      return;
+    }
+    try {
+      const payload = {
+        offer_id: selectedOffer.offer_id,
+        start_date: selectedOffer.dateFrom,
+        end_date: selectedOffer.dateTo,
+        guests: selectedOffer.guests || data.travellers.length || 1,
+        departure_id: selectedOffer.departureId || null,
+        board: selectedOffer.board || null,
+        transport: selectedOffer.transport || null,
+        departure_city: selectedOffer.city || null,
+      };
+      await createBooking(payload);
+      clear();
+      nav("/checkout/success", { replace: true, state: { offer: selectedOffer } });
+    } catch (e) {
+      alert("Nie udało się utworzyć rezerwacji. Upewnij się, że jesteś zalogowany i dane są poprawne.");
+    }
   };
 
   if (!selectedOffer) return null;
@@ -92,9 +114,27 @@ export default function CheckoutPage() {
             <span style={{ color: "#666" }}>{selectedOffer.location}</span>
             <span>⭐ {selectedOffer.rating}</span>
             <div style={{ borderTop: "1px solid #eee", paddingTop: 8, display: "flex", justifyContent: "space-between" }}>
-              <span>Cena</span>
-              <strong>{selectedOffer.price} zł</strong>
+              <span>Cena łączna</span>
+              <strong>{Number(selectedOffer.total || selectedOffer.price || 0).toLocaleString('pl-PL')} zł</strong>
             </div>
+            {selectedOffer.pricePerPerson && (
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Cena za 1 osobę</span>
+                <span>{Number(selectedOffer.pricePerPerson).toLocaleString('pl-PL')} zł</span>
+              </div>
+            )}
+            {selectedOffer.dateFrom && (
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Termin</span>
+                <span>{selectedOffer.dateFrom} {selectedOffer.dateTo ? `– ${selectedOffer.dateTo}` : ''}</span>
+              </div>
+            )}
+            {(selectedOffer.city || selectedOffer.transport) && (
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Wylot/Transport</span>
+                <span>{[selectedOffer.city, selectedOffer.transport].filter(Boolean).join(' · ')}</span>
+              </div>
+            )}
           </div>
         </aside>
       </div>

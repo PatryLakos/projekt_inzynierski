@@ -27,3 +27,15 @@ export async function deleteReview(reviewId) {
   await http.delete(`/reviews/${reviewId}`);
   return true;
 }
+
+export async function getOfferDepartures(offerId, params = {}) {
+  const { from, to, origin, transport } = params;
+  const query = new URLSearchParams();
+  if (from) query.set('from', from);
+  if (to) query.set('to', to);
+  if (origin) query.set('origin', origin);
+  if (transport) query.set('transport', transport);
+  const qs = query.toString();
+  const { data } = await http.get(`/offers/${offerId}/departures${qs ? `?${qs}` : ''}`);
+  return Array.isArray(data) ? data : [];
+}

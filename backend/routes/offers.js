@@ -12,11 +12,24 @@ router.get('/', async (req, res) => {
     const limit = Math.min(500, Math.max(1, parseInt(req.query.limit || '100', 10)));
     const pool = db();
     const { rows } = await pool.query(
-      `SELECT id, title, description, location, price, currency, board,
-        rating, image, images, lat, lon, amenities, attractions,
-              start_date, end_date, capacity, host_user_id, active, created_at, updated_at
-       FROM offers
-       ORDER BY start_date ASC
+      `SELECT o.id, o.title, o.description, o.location, o.price, o.currency, o.board,
+              o.rating, o.image, o.images, o.lat, o.lon, o.amenities, o.attractions,
+              o.capacity, o.host_user_id, o.active, o.default_departure_id, o.created_at, o.updated_at,
+              COALESCE(od.departure_date, oe.departure_date) AS default_departure_date,
+              COALESCE(od.return_date, oe.return_date) AS default_return_date,
+              COALESCE(od.origin_city, oe.origin_city) AS default_origin_city,
+              COALESCE(od.transport, oe.transport) AS default_transport,
+              COALESCE(od.price_per_person, oe.price_per_person) AS default_price
+       FROM offers o
+       LEFT JOIN offer_departures od ON od.id = o.default_departure_id
+       LEFT JOIN LATERAL (
+         SELECT d.departure_date, d.return_date, d.origin_city, d.transport, d.price_per_person
+         FROM offer_departures d
+         WHERE d.offer_id = o.id
+         ORDER BY d.departure_date ASC
+         LIMIT 1
+       ) oe ON TRUE
+       ORDER BY o.created_at DESC
        LIMIT $1`,
       [limit]
     );
@@ -42,9 +55,7 @@ router.post('/', async (req, res) => {
       lat = null,
       lon = null,
       amenities = [],
-  attractions = [],
-      start_date,
-      end_date,
+      attractions = [],
       capacity = 1,
       host_user_id = null,
       active = true,
@@ -64,14 +75,7 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ message: 'capacity must be integer >= 1' });
     }
 
-    if (start_date || end_date) {
-      if ((start_date && !isoDateRe.test(start_date)) || (end_date && !isoDateRe.test(end_date))) {
-        return res.status(400).json({ message: 'dates must be ISO YYYY-MM-DD' });
-      }
-      if (start_date && end_date && new Date(start_date) > new Date(end_date)) {
-        return res.status(400).json({ message: 'start_date must be before or equal to end_date' });
-      }
-    }
+    // dates are managed via offer_departures only
 
     if (host_user_id !== null && typeof host_user_id === 'string' && !uuidRe.test(host_user_id)) {
       return res.status(400).json({ message: 'host_user_id must be UUID or null' });
@@ -91,12 +95,12 @@ router.post('/', async (req, res) => {
     const insertSql = `
       INSERT INTO offers
         (title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions,
-         start_date, end_date, capacity, host_user_id, active)
+         capacity, host_user_id, active)
       VALUES
         ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12::jsonb,$13::jsonb,
-         $14,$15,$16,$17,$18)
+         $14,$15,$16)
       RETURNING id, title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions,
-                start_date, end_date, capacity, host_user_id, active, created_at;
+                capacity, host_user_id, active, default_departure_id, created_at;
     `;
     const params = [
       title,
@@ -112,8 +116,6 @@ router.post('/', async (req, res) => {
       lon === null ? null : Number(lon),
       JSON.stringify(amen),
       JSON.stringify(attr),
-      start_date || null,
-      end_date || null,
       parsedCapacity,
       host_user_id,
       active,
@@ -136,10 +138,25 @@ router.get('/:id', async (req, res) => {
     }
     const pool = db();
     const { rows } = await pool.query(
-      `SELECT id, title, description, location, price, currency, board,
-        rating, image, images, lat, lon, amenities, attractions,
-              start_date, end_date, capacity, host_user_id, active, created_at, updated_at
-       FROM offers WHERE id=$1 LIMIT 1`,
+      `SELECT o.id, o.title, o.description, o.location, o.price, o.currency, o.board,
+              o.rating, o.image, o.images, o.lat, o.lon, o.amenities, o.attractions,
+              o.capacity, o.host_user_id, o.active, o.default_departure_id, o.created_at, o.updated_at,
+              COALESCE(od.departure_date, oe.departure_date) AS default_departure_date,
+              COALESCE(od.return_date, oe.return_date) AS default_return_date,
+              COALESCE(od.origin_city, oe.origin_city) AS default_origin_city,
+              COALESCE(od.transport, oe.transport) AS default_transport,
+              COALESCE(od.price_per_person, oe.price_per_person) AS default_price
+       FROM offers o
+       LEFT JOIN offer_departures od ON od.id = o.default_departure_id
+       LEFT JOIN LATERAL (
+         SELECT d.departure_date, d.return_date, d.origin_city, d.transport, d.price_per_person
+         FROM offer_departures d
+         WHERE d.offer_id = o.id
+         ORDER BY d.departure_date ASC
+         LIMIT 1
+       ) oe ON TRUE
+       WHERE o.id=$1
+       LIMIT 1`,
       [id]
     );
     if (!rows[0]) return res.status(404).json({ message: 'offer not found' });
@@ -151,3 +168,56 @@ router.get('/:id', async (req, res) => {
 });
 
 export default router;
+
+// GET /api/offers/:id/departures?from=YYYY-MM-DD&to=YYYY-MM-DD&origin=Warszawa&transport=Samolot
+router.get('/:id/departures', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ message: 'invalid id' });
+    }
+
+    const { from, to, origin, transport } = req.query || {};
+    const where = ['offer_id = $1'];
+    const params = [id];
+    let i = 2;
+
+    if (from) {
+      if (!isoDateRe.test(String(from))) return res.status(400).json({ message: 'from must be ISO YYYY-MM-DD' });
+      where.push(`departure_date >= $${i}`);
+      params.push(from);
+      i += 1;
+    }
+    if (to) {
+      if (!isoDateRe.test(String(to))) return res.status(400).json({ message: 'to must be ISO YYYY-MM-DD' });
+      where.push(`departure_date <= $${i}`);
+      params.push(to);
+      i += 1;
+    }
+    if (origin) {
+      where.push(`origin_city = $${i}`);
+      params.push(String(origin));
+      i += 1;
+    }
+    if (transport) {
+      where.push(`transport = $${i}`);
+      params.push(String(transport));
+      i += 1;
+    }
+
+    const pool = db();
+    const { rows } = await pool.query(
+      `SELECT id, offer_id, departure_date, return_date, price_per_person AS price,
+              currency, origin_city, transport, seats_total, seats_sold, meta
+       FROM offer_departures
+       WHERE ${where.join(' AND ')}
+       ORDER BY departure_date ASC
+       LIMIT 500`,
+      params
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error('GET /api/offers/:id/departures error:', err);
+    res.status(500).json({ message: 'internal server error' });
+  }
+});

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 export default function OfferCard({ offer, className = "" }) {
   const fmt = (d) => {
     if (!d) return "";
-    try { return new Date(d).toLocaleDateString("pl-PL"); } catch { return d; }
+    try { return new Date(d).toLocaleDateString("pl-PL"); } catch { return String(d); }
   };
   const boardLabel = (b) => {
     switch (b) {
@@ -26,10 +26,11 @@ export default function OfferCard({ offer, className = "" }) {
         <h3 className="offer-title">{offer.title}</h3>
         <p className="offer-sub">{offer.location}</p>
 
-        {(offer.start_date || offer.end_date) && (
+        {/* Dates are managed via departures; no fixed start/end on offer */}
+        {(offer.default_departure_date || offer.default_return_date) && (
           <div className="offer-row date-row" style={{ marginTop: 4, marginBottom: 4 }}>
             <span className="offer-badge" style={{ fontWeight: 600 }}>
-              {fmt(offer.start_date) || "—"} → {fmt(offer.end_date) || "—"}
+              {fmt(offer.default_departure_date) || "—"} → {fmt(offer.default_return_date) || "—"}
             </span>
           </div>
         )}

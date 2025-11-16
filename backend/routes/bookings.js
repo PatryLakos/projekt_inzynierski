@@ -7,20 +7,16 @@ const router = Router();
 // POST /api/bookings (authenticated)
 router.post('/', auth, async (req, res) => {
   try {
-    const { offer_id, start_date, end_date, guests = 1 } = req.body;
+    const { offer_id, guests = 1, departure_id = null, board = null, transport = null, departure_city = null } = req.body;
     const user_id = req.user.id; // from auth middleware
-    if (!offer_id || !user_id || !start_date || !end_date) {
-      return res.status(400).json({ message: 'offer_id, start_date, end_date required' });
-    }
-    if (new Date(start_date) > new Date(end_date)) {
-      return res.status(400).json({ message: 'invalid dates' });
-    }
+    if (!offer_id || !user_id) return res.status(400).json({ message: 'offer_id required' });
+    if (!departure_id) return res.status(400).json({ message: 'departure_id is required' });
 
     const pool = db();
 
     // check offer exists and load constraints
     const { rows: offerRows } = await pool.query(
-      'SELECT price, start_date as o_start, end_date as o_end, capacity, active FROM offers WHERE id=$1',
+      'SELECT id, price, capacity, active FROM offers WHERE id=$1',
       [offer_id]
     );
     if (!offerRows[0]) return res.status(404).json({ message: 'offer not found' });
@@ -30,24 +26,33 @@ router.post('/', auth, async (req, res) => {
       return res.status(400).json({ message: 'offer is not active' });
     }
 
-    // Enforce fixed dates if defined on offer
-    const norm = (d) => {
-      try { return new Date(d).toISOString().slice(0,10); } catch { return String(d); }
-    };
-    const reqStart = norm(start_date);
-    const reqEnd = norm(end_date);
-    if (offer.o_start) {
-      const fixedStart = norm(offer.o_start);
-      if (reqStart !== fixedStart) {
-        return res.status(400).json({ message: 'start_date must equal offer start_date' });
-      }
+    let effStart = null;
+    let effEnd = null;
+    let pricePerUnit = Number(offer.price) || 0; // legacy fallback (per-night)
+    let priceMode = 'per-night';
+
+    // Load departure (required now)
+    const { rows: depRows } = await pool.query(
+      `SELECT id, offer_id, departure_date, return_date, price_per_person, origin_city, transport
+       FROM offer_departures WHERE id=$1 AND offer_id=$2`,
+      [departure_id, offer_id]
+    );
+    const dep = depRows[0];
+    if (!dep) return res.status(404).json({ message: 'departure not found for this offer' });
+    effStart = dep.departure_date;
+    effEnd = dep.return_date || dep.departure_date; // one-day if no return
+    pricePerUnit = Number(dep.price_per_person) || 0; // per person for whole trip
+    priceMode = 'per-person';
+    // default filling if not provided
+    const depCity = departure_city || dep.origin_city || null;
+    const depTransport = transport || dep.transport || null;
+
+    if (!effStart || !effEnd) return res.status(400).json({ message: 'invalid departure dates' });
+    if (new Date(effStart) > new Date(effEnd)) {
+      return res.status(400).json({ message: 'invalid dates' });
     }
-    if (offer.o_end) {
-      const fixedEnd = norm(offer.o_end);
-      if (reqEnd !== fixedEnd) {
-        return res.status(400).json({ message: 'end_date must equal offer end_date' });
-      }
-    }
+
+    // No fixed offer dates anymore; departures-only
 
     // Enforce capacity if present
     if (offer.capacity && Number(guests) > Number(offer.capacity)) {
@@ -56,21 +61,24 @@ router.post('/', auth, async (req, res) => {
 
     // check availability (any overlapping non-cancelled booking blocks)
     const { rows: conflict } = await pool.query(
-      `SELECT 1 FROM bookings WHERE offer_id=$1 AND status!='cancelled' 
-       AND NOT ($3 < start_date OR $2 > end_date) LIMIT 1`,
-      [offer_id, start_date, end_date]
+      `SELECT 1 FROM bookings WHERE offer_id=$1 AND departure_id=$2 AND status!='cancelled' LIMIT 1`,
+      [offer_id, departure_id]
     );
     if (conflict.length) return res.status(409).json({ message: 'offer not available for given dates' });
 
-    // calculate total price (simple nights * price)
-    const nights = Math.max(1, Math.round((new Date(end_date) - new Date(start_date)) / (1000*60*60*24)));
-    const pricePerNight = Number(offerRows[0].price) || 0;
-    const total = Number((pricePerNight * nights * Number(guests)).toFixed(2));
+    // calculate total price
+    let total = 0;
+    if (priceMode === 'per-person') {
+      total = Number((pricePerUnit * Number(guests)).toFixed(2));
+    } else {
+      const nights = Math.max(1, Math.round((new Date(effEnd) - new Date(effStart)) / (1000*60*60*24)));
+      total = Number((pricePerUnit * nights * Number(guests)).toFixed(2));
+    }
 
     const insert = await pool.query(
-      `INSERT INTO bookings (offer_id, user_id, start_date, end_date, guests, total_price, status)
-       VALUES ($1,$2,$3,$4,$5,$6,'pending') RETURNING *`,
-      [offer_id, user_id, start_date, end_date, guests, total]
+      `INSERT INTO bookings (offer_id, user_id, start_date, end_date, guests, total_price, status, departure_id, board, transport, departure_city)
+       VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9,$10) RETURNING *`,
+      [offer_id, user_id, effStart, effEnd, guests, total, departure_id, board, depTransport, depCity]
     );
 
     res.status(201).json(insert.rows[0]);

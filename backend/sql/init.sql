@@ -5,6 +5,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Danger in dev only: drop for clean recreate
 DROP TABLE IF EXISTS bookings CASCADE;
+DROP TABLE IF EXISTS offer_departures CASCADE;
 DROP TABLE IF EXISTS offers CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
@@ -35,9 +36,6 @@ CREATE TABLE IF NOT EXISTS offers (
   lon DOUBLE PRECISION,
   amenities JSONB DEFAULT '[]'::jsonb,
   attractions JSONB DEFAULT '[]'::jsonb,
-  -- Optional travel fields (can be NULL)
-  start_date DATE,
-  end_date DATE,
   capacity INT DEFAULT 1 CHECK (capacity >= 1),
   host_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   active BOOLEAN NOT NULL DEFAULT true,
@@ -48,7 +46,7 @@ CREATE TABLE IF NOT EXISTS offers (
 -- indexes to speed up common queries
 CREATE INDEX IF NOT EXISTS offers_location_idx ON offers (location);
 CREATE INDEX IF NOT EXISTS offers_active_idx ON offers (active);
-CREATE INDEX IF NOT EXISTS offers_start_date_idx ON offers (start_date);
+-- dates are handled via offer_departures
 
 -- trigger to update updated_at on row change (optional)
 CREATE OR REPLACE FUNCTION touch_updated_at()
@@ -65,6 +63,48 @@ BEFORE UPDATE ON offers
 FOR EACH ROW
 EXECUTE PROCEDURE touch_updated_at();
 
+-- Per-date departures for offers
+CREATE TABLE IF NOT EXISTS offer_departures (
+  id SERIAL PRIMARY KEY,
+  offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+  departure_date DATE NOT NULL,
+  return_date DATE,
+  price_per_person NUMERIC(10,2) NOT NULL CHECK (price_per_person >= 0),
+  currency VARCHAR(3) NOT NULL DEFAULT 'PLN',
+  origin_city TEXT DEFAULT 'Warszawa',
+  transport TEXT DEFAULT 'Samolot',
+  seats_total INT,
+  seats_sold INT DEFAULT 0 CHECK (seats_sold >= 0),
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS offer_departures_offer_date_idx
+  ON offer_departures (offer_id, departure_date);
+
+-- Prevent duplicates for the same offer/date/origin/transport
+CREATE UNIQUE INDEX IF NOT EXISTS offer_departures_unique_tuple
+  ON offer_departures (
+    offer_id,
+    departure_date,
+    COALESCE(origin_city, ''),
+    COALESCE(transport, '')
+  );
+
+-- Touch trigger for offer_departures
+DROP TRIGGER IF EXISTS offer_departures_touch_updated_at ON offer_departures;
+CREATE TRIGGER offer_departures_touch_updated_at
+BEFORE UPDATE ON offer_departures
+FOR EACH ROW
+EXECUTE PROCEDURE touch_updated_at();
+
+-- Add optional default departure reference to offers (after offer_departures exists)
+ALTER TABLE offers
+  ADD COLUMN IF NOT EXISTS default_departure_id INT REFERENCES offer_departures(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS offers_default_departure_idx ON offers (default_departure_id);
+
 -- Bookings table
 CREATE TABLE IF NOT EXISTS bookings (
   id SERIAL PRIMARY KEY,
@@ -75,12 +115,17 @@ CREATE TABLE IF NOT EXISTS bookings (
   guests INT NOT NULL DEFAULT 1 CHECK (guests >= 1),
   total_price NUMERIC(10,2) NOT NULL CHECK (total_price >= 0),
   status VARCHAR(20) NOT NULL DEFAULT 'pending', -- pending|confirmed|cancelled
+  departure_id INT REFERENCES offer_departures(id) ON DELETE SET NULL,
+  board VARCHAR(10),
+  transport TEXT,
+  departure_city TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS bookings_offer_idx ON bookings (offer_id);
 CREATE INDEX IF NOT EXISTS bookings_user_idx ON bookings (user_id);
+CREATE INDEX IF NOT EXISTS bookings_departure_idx ON bookings (departure_id);
 
 -- If touch_updated_at function exists, attach trigger for bookings
 DROP TRIGGER IF EXISTS bookings_touch_updated_at ON bookings;

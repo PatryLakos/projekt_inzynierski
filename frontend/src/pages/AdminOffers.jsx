@@ -24,11 +24,11 @@ export default function AdminOffers() {
     lon: '',
     description: '',
     amenitiesText: '', // CSV kluczy np. pool,wifi,spa
-    start_date: '',
-    end_date: '',
     capacity: '1',
     active: true,
+    default_departure_id: '',
   });
+  const [editDepartures, setEditDepartures] = useState([]);
   const [attractions, setAttractions] = useState([
     { title: '', distance: '', desc: '' }
   ]);
@@ -98,8 +98,29 @@ export default function AdminOffers() {
               <label>Obraz główny URL<input className="input" value={form.image} onChange={(e)=>setForm({...form, image:e.target.value})} placeholder="https://..." /></label>
               <label>Lat<input className="input" type="number" step="0.0001" value={form.lat} onChange={(e)=>setForm({...form, lat:e.target.value})} placeholder="-20.44" /></label>
               <label>Lon<input className="input" type="number" step="0.0001" value={form.lon} onChange={(e)=>setForm({...form, lon:e.target.value})} placeholder="57.71" /></label>
-              <label>Data od<input className="input" type="date" value={form.start_date} onChange={(e)=>setForm({...form, start_date:e.target.value})} /></label>
-              <label>Data do<input className="input" type="date" value={form.end_date} onChange={(e)=>setForm({...form, end_date:e.target.value})} /></label>
+              {/* Daty zostały przeniesione do offer_departures */}
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label>Domyślny termin (wylot)
+                  <select
+                    className="select"
+                    value={form.default_departure_id}
+                    onChange={(e)=>setForm({...form, default_departure_id: e.target.value})}
+                    disabled={!editDepartures.length}
+                  >
+                    <option value="">— brak —</option>
+                    {editDepartures.map(d => (
+                      <option key={d.id} value={String(d.id)}>
+                        {new Date(d.departure_date).toLocaleDateString('pl-PL')} {d.return_date ? `→ ${new Date(d.return_date).toLocaleDateString('pl-PL')}` : ''} · {d.origin_city} · {d.transport} · {Number(d.price).toLocaleString('pl-PL')} zł
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {!editDepartures.length && (
+                  <div className="muted" style={{ fontSize:12, marginTop:4 }}>
+                    Brak terminów dla tej oferty. Dodaj/seeduj terminy, a następnie wybierz domyślny.
+                  </div>
+                )}
+              </div>
               <label>Pojemność<input className="input" type="number" min="1" value={form.capacity} onChange={(e)=>setForm({...form, capacity:e.target.value})} /></label>
             </div>
 
@@ -211,13 +232,12 @@ export default function AdminOffers() {
                     attractions: attractions
                       .filter(a => a.title?.trim())
                       .map(a => ({ title: a.title.trim(), distance: a.distance?.trim() || null, desc: a.desc?.trim() || null })),
-                    reviews: reviews
+                      reviews: reviews
                       .filter(r => r.author?.trim() && r.text?.trim())
                       .map((r, i) => ({ id: `r${Date.now()}_${i}`, author: r.author.trim(), date: r.date || null, rating: r.rating ? Number(r.rating) : null, text: r.text.trim() })),
-                    start_date: form.start_date || null,
-                    end_date: form.end_date || null,
                     capacity: form.capacity ? Number(form.capacity) : 1,
-                    active: !!form.active
+                      active: !!form.active,
+                      default_departure_id: form.default_departure_id ? Number(form.default_departure_id) : null,
                   };
                   if (editingId) {
                     await updateOffer(editingId, payload);
@@ -228,7 +248,8 @@ export default function AdminOffers() {
                   setOffers(res.data);
                   setAdding(false);
                   setEditingId(null);
-                  setForm({ title:'', location:'', price:'', currency:'PLN', board:'HB', rating:'4.0', image:'', imagesText:'', lat:'', lon:'', description:'', amenitiesText:'', start_date:'', end_date:'', capacity:'1', active:true });
+                  setForm({ title:'', location:'', price:'', currency:'PLN', board:'HB', rating:'4.0', image:'', imagesText:'', lat:'', lon:'', description:'', amenitiesText:'', capacity:'1', active:true, default_departure_id:'' });
+                  setEditDepartures([]);
                   setAttractions([{ title:'', distance:'', desc:'' }]);
                   setReviews([{ author:'', date:'', rating:'', text:'' }]);
                 } catch (e) {
@@ -248,7 +269,7 @@ export default function AdminOffers() {
             <div>
               <div style={{ fontWeight:600 }}>{o.title}</div>
               <div className="muted" style={{ fontSize:12 }}>{o.location}</div>
-              <div className="muted" style={{ fontSize:12 }}>{o.price} {o.currency} • {o.start_date || '—'} → {o.end_date || '—'} • cap: {o.capacity}</div>
+              <div className="muted" style={{ fontSize:12 }}>{o.price} {o.currency} • cap: {o.capacity} • domyślny: {o.default_departure_id ? `#${o.default_departure_id}` : '—'}</div>
             </div>
             <div style={{ display:'flex', gap:8 }}>
               <button className="button" onClick={async ()=>{
@@ -270,11 +291,15 @@ export default function AdminOffers() {
                     lon: full.lon == null ? '' : String(full.lon),
                     description: full.description || '',
                     amenitiesText: Array.isArray(full.amenities) ? full.amenities.join(',') : '',
-                    start_date: full.start_date || '',
-                    end_date: full.end_date || '',
                     capacity: String(full.capacity ?? '1'),
                     active: !!full.active,
+                    default_departure_id: full.default_departure_id ? String(full.default_departure_id) : '',
                   });
+                  // load departures for this offer to allow picking default
+                  try {
+                    const deps = await (await import('../api/offers')).getOfferDepartures(o.id);
+                    setEditDepartures(Array.isArray(deps) ? deps : []);
+                  } catch { setEditDepartures([]); }
                   setAttractions(Array.isArray(full.attractions) && full.attractions.length ? full.attractions : [{ title:'', distance:'', desc:'' }]);
                   setReviews(Array.isArray(full.reviews) && full.reviews.length ? full.reviews : [{ author:'', date:'', rating:'', text:'' }]);
                 } catch (e) {

@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import { AuthProvider } from "./features/auth/AuthContext";
+import { BookingProvider } from "./features/search/booking/BookingContext";
 import HomePage from "./pages/HomePage";
 import SearchPage from "./pages/SearchPage";
 import OfferPage from "./pages/OfferPage";
@@ -17,22 +18,24 @@ import AdminBookings from './pages/AdminBookings';
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/offer/:id" element={<OfferPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/checkout/success" element={<CheckoutSuccess />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/users" element={<AdminUsers />} />
-          <Route path="/admin/offers" element={<AdminOffers />} />
-          <Route path="/admin/bookings" element={<AdminBookings />} />
-        </Route>
-      </Routes>
+      <BookingProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/offer/:id" element={<OfferPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/checkout/success" element={<CheckoutSuccess />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/offers" element={<AdminOffers />} />
+            <Route path="/admin/bookings" element={<AdminBookings />} />
+          </Route>
+        </Routes>
+      </BookingProvider>
     </AuthProvider>
   );
 }

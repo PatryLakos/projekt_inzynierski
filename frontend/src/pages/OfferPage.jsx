@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { getOffer, getOfferReviews, addOfferReview } from "../api/offers";
+import { getOffer, getOfferReviews, addOfferReview, getOfferDepartures } from "../api/offers";
 import { useAuth } from "../features/auth/AuthContext";
 import WeatherWidget from "../components/WeatherWidget";
 import MapWidget from "../components/MapWidget";
+import { useNavigate } from "react-router-dom";
+import { useBooking } from "../features/search/booking/BookingContext";
 
 // Ikony i etykiety udogodnień
 const AMENITY_META = {
@@ -55,6 +57,8 @@ function diffNights(from, to) {
 export default function OfferPage() {
   const { id } = useParams();
   const auth = useAuth();
+  const nav = useNavigate();
+  const { setSelectedOffer } = useBooking();
 
   // Dane oferty i stan ładowania
   const [offer, setOffer] = useState(null);
@@ -77,8 +81,13 @@ export default function OfferPage() {
   const [transport, setTransport] = useState("Samolot");
   const [city, setCity] = useState("Warszawa");
   const [board, setBoard] = useState("AI");
-  const [showDateEditor, setShowDateEditor] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [showDepartureModal, setShowDepartureModal] = useState(false);
+
+  // Konfiguracja panelu i listy terminów (wyloty z ceną)
+  const [departures, setDepartures] = useState([]);
+  const [departuresLoading, setDeparturesLoading] = useState(false);
+  const [selectedDeparture, setSelectedDeparture] = useState(null);
 
   // Opinie
   const [reviewsList, setReviewsList] = useState([]);
@@ -105,6 +114,38 @@ export default function OfferPage() {
     };
   }, [id]);
 
+  // Pobierz terminy (wyloty) dla oferty
+  useEffect(() => {
+    let active = true;
+    if (!id) return;
+    (async () => {
+      try {
+        setDeparturesLoading(true);
+        const deps = await getOfferDepartures(id);
+        if (active) setDepartures(Array.isArray(deps) ? deps : []);
+      } finally {
+        if (active) setDeparturesLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [id]);
+
+  // Jeśli oferta ma ustawiony domyślny termin, wybierz go automatycznie po załadowaniu listy
+  useEffect(() => {
+    if (!offer || !offer.default_departure_id) return;
+    if (!Array.isArray(departures) || !departures.length) return;
+    if (selectedDeparture) return;
+    const d = departures.find((x) => Number(x.id) === Number(offer.default_departure_id));
+    if (d) {
+      setSelectedDeparture(d);
+      const norm = (s) => (typeof s === 'string' ? s.slice(0, 10) : '');
+      setDateFrom(norm(d.departure_date));
+      setDateTo(norm(d.return_date));
+      if (d.transport) setTransport(d.transport);
+      if (d.origin_city) setCity(d.origin_city);
+    }
+  }, [offer, departures, selectedDeparture]);
+
   // Pobranie opinii
   useEffect(() => {
     let active = true;
@@ -121,13 +162,9 @@ export default function OfferPage() {
     };
   }, [id]);
 
-  // Jeżeli oferta ma narzucone terminy – ustaw i zablokuj
+  // Ujednolicenie wyżywienia z oferty (jeśli podane)
   useEffect(() => {
     if (!offer) return;
-    const norm = (d) => (typeof d === "string" ? d.slice(0, 10) : "");
-    if (offer.start_date) setDateFrom(norm(offer.start_date));
-    if (offer.end_date) setDateTo(norm(offer.end_date));
-    // Ujednolicenie wyżywienia: panel po prawej i opis korzystają z tego samego wyboru
     if (offer.board) setBoard(offer.board);
   }, [offer]);
 
@@ -183,8 +220,9 @@ export default function OfferPage() {
   const nights = useMemo(() => diffNights(dateFrom, dateTo), [dateFrom, dateTo]);
   // Cena za 1 osobę pobierana bezpośrednio z bazy (offer.price)
   const basePerPerson = useMemo(() => {
-    return Math.max(0, Number(offer?.price ?? offer?.price_per_night ?? 0));
-  }, [offer]);
+    const p = selectedDeparture?.price ?? offer?.price ?? offer?.price_per_night ?? 0;
+    return Math.max(0, Number(p));
+  }, [offer, selectedDeparture]);
   // Suma = cena za 1 os. * liczba osób
   const total = useMemo(() => {
     return Math.max(0, Math.round(basePerPerson * Math.max(1, guests)));
@@ -207,9 +245,8 @@ export default function OfferPage() {
   const ratingValue = Number(offer.rating || 4).toFixed(1);
   const starCount = Math.max(1, Math.min(5, Math.round(offer.rating || 4)));
   const maxGuests = Math.max(1, Number(offer.capacity || 4));
-  const dateFromLocked = Boolean(offer.start_date);
-  const dateToLocked = Boolean(offer.end_date);
-  const lockedOptions = dateFromLocked && dateToLocked;
+  // Po wyborze konkretnego wylotu blokujemy zmianę transportu/miasta/board
+  const lockedOptions = Boolean(selectedDeparture);
 
   return (
     <>
@@ -546,50 +583,26 @@ export default function OfferPage() {
                 </div>
               </div>
 
-              {/* Termin jako jedno pole wyświetlające zakres + editor po kliknięciu */}
+              {/* Termin jako jedno pole + wybór z listy terminów w okienku */}
               <div className="field">
                 <div className="label">Termin</div>
                 <button
                   type="button"
                   className="display"
-                  onClick={() => setShowDateEditor((v) => !v)}
-                  aria-expanded={showDateEditor}
+                  onClick={() => setShowDepartureModal(true)}
+                  aria-expanded={showDepartureModal}
                 >
                   <span className="icon" aria-hidden>📅</span>
                   {dateFrom && dateTo
                     ? `${formatDate(dateFrom)} - ${formatDate(dateTo)}${nights ? ` / ${nights} nocy` : ""}`
                     : "Wybierz daty"}
                 </button>
-                {showDateEditor && (
-                  <div className="row" style={{ marginTop: 8 }}>
-                    <div className={dateFromLocked ? "tooltip-wrap" : ""} data-tip={dateFromLocked ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
-                      <input
-                        className="input"
-                        type="date"
-                        value={dateFrom}
-                        onChange={(e) => setDateFrom(e.target.value)}
-                        disabled={dateFromLocked}
-                        aria-disabled={dateFromLocked}
-                      />
-                    </div>
-                    <div className={dateToLocked ? "tooltip-wrap" : ""} data-tip={dateToLocked ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
-                      <input
-                        className="input"
-                        type="date"
-                        value={dateTo}
-                        onChange={(e) => setDateTo(e.target.value)}
-                        disabled={dateToLocked}
-                        aria-disabled={dateToLocked}
-                      />
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* Transport (często stały) */}
               <div className="field">
                 <div className="label">Transport</div>
-                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Zablokowane po wyborze terminu" : undefined}>
                   <span className="icon" aria-hidden>✈️</span>
                   <select
                     className="select"
@@ -608,7 +621,7 @@ export default function OfferPage() {
               {/* Wylot */}
               <div className="field">
                 <div className="label">Wylot z</div>
-                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Zablokowane po wyborze terminu" : undefined}>
                   <span className="icon" aria-hidden>📍</span>
                   <select
                     className="select"
@@ -629,7 +642,7 @@ export default function OfferPage() {
               {/* Wyżywienie (często stałe) */}
               <div className="field">
                 <div className="label">Wyżywienie</div>
-                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Dla tej oferty nie ma dostępnych innych opcji" : undefined}>
+                <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Zablokowane po wyborze terminu" : undefined}>
                   <span className="icon" aria-hidden>🍽️</span>
                   <select
                     className="select"
@@ -656,7 +669,33 @@ export default function OfferPage() {
                   })()}
                 </div>
               </div>
-              <button className="button cta" style={{ width: "100%" }}>Kup Teraz</button>
+              <button
+                className="button cta"
+                style={{ width: "100%" }}
+                onClick={() => {
+                  const payload = {
+                    offer_id: Number(id),
+                    title: offer.title,
+                    image: offer.image || (Array.isArray(offer.images) && offer.images[0]) || "",
+                    location: offer.location,
+                    rating: offer.rating,
+                    guests,
+                    dateFrom,
+                    dateTo,
+                    city,
+                    transport,
+                    board,
+                    departureId: selectedDeparture?.id || null,
+                    pricePerPerson: basePerPerson,
+                    total,
+                    currency: offer.currency || 'PLN',
+                  };
+                  setSelectedOffer(payload);
+                  nav('/checkout');
+                }}
+              >
+                Kup Teraz
+              </button>
 
               {/* Podsumowanie */}
               <details
@@ -690,6 +729,68 @@ export default function OfferPage() {
           </div>
         </aside>
       </div>
+      {/* Modal wyboru terminów */}
+      <DeparturesModal
+        open={showDepartureModal}
+        onClose={() => setShowDepartureModal(false)}
+        departures={departures}
+        loading={departuresLoading}
+        onSelect={(d) => {
+          setSelectedDeparture(d);
+          // Zakres dat
+          const norm = (s) => (typeof s === 'string' ? s.slice(0, 10) : '');
+          setDateFrom(norm(d.departure_date));
+          setDateTo(norm(d.return_date));
+          // Ustaw transport i miasto wylotu
+          if (d.transport) setTransport(d.transport);
+          if (d.origin_city) setCity(d.origin_city);
+          setShowDepartureModal(false);
+        }}
+      />
     </>
+  );
+}
+
+// Prosta nakładka modalna do wyboru terminu/wylotu
+function DeparturesModal({ open, onClose, departures = [], loading, onSelect }) {
+  if (!open) return null;
+  return (
+    <div role="dialog" aria-modal="true" className="modal-backdrop" style={{
+      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'grid', placeItems: 'center', zIndex: 1000
+    }}>
+      <div className="modal-card" style={{ background: 'var(--surface)', color: 'var(--text)', borderRadius: 12, width: 'min(720px, 96vw)', maxHeight: '80vh', overflow: 'auto', boxShadow: '0 10px 30px rgba(0,0,0,0.4)' }}>
+        <div style={{ padding: 16, borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center' }}>
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Wybierz termin i wylot</h3>
+          <button onClick={onClose} className="button" style={{ marginLeft: 'auto' }}>Zamknij</button>
+        </div>
+        <div style={{ padding: 12 }}>
+          {loading ? (
+            <p className="muted">Ładowanie terminów…</p>
+          ) : departures.length === 0 ? (
+            <p className="muted">Brak dostępnych terminów dla tej oferty.</p>
+          ) : (
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
+              {departures.map((d) => (
+                <li key={d.id} style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--elev)', padding: 12, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <div style={{ fontWeight: 700 }}>
+                      {formatDate(d.departure_date)}{d.return_date ? ` – ${formatDate(d.return_date)}` : ''}
+                    </div>
+                    <div className="muted" style={{ fontSize: 12 }}>Wylot: {d.origin_city} · {d.transport}</div>
+                  </div>
+                  <div style={{ minWidth: 120, textAlign: 'right', fontWeight: 700 }}>
+                    {Number(d.price).toLocaleString('pl-PL')} zł
+                    <div className="muted" style={{ fontSize: 11 }}>za 1 osobę</div>
+                  </div>
+                  <button className="button" onClick={() => onSelect?.(d)}>
+                    Wybierz
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
