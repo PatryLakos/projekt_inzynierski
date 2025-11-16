@@ -26,9 +26,6 @@ CREATE TABLE IF NOT EXISTS offers (
   title TEXT NOT NULL,
   description TEXT,
   location TEXT NOT NULL,
-  price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
-  currency VARCHAR(3) NOT NULL DEFAULT 'PLN',
-  board VARCHAR(10),
   rating NUMERIC(2,1) DEFAULT 4.0 CHECK (rating >= 0 AND rating <= 5),
   image TEXT,
   images JSONB DEFAULT '[]'::jsonb,
@@ -73,6 +70,7 @@ CREATE TABLE IF NOT EXISTS offer_departures (
   currency VARCHAR(3) NOT NULL DEFAULT 'PLN',
   origin_city TEXT DEFAULT 'Warszawa',
   transport TEXT DEFAULT 'Samolot',
+  board VARCHAR(10),
   seats_total INT,
   seats_sold INT DEFAULT 0 CHECK (seats_sold >= 0),
   meta JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -139,7 +137,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   id SERIAL PRIMARY KEY,
   offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
   author_id UUID REFERENCES users(id) ON DELETE SET NULL,
-  rating NUMERIC(2,1) NOT NULL CHECK (rating >= 0 AND rating <= 5),
+  rating NUMERIC(3,1) NOT NULL CHECK (rating >= 0 AND rating <= 10),
   text TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

@@ -17,7 +17,7 @@ function resolveSqlPath(argPath) {
 }
 
 async function run() {
-  const sqlArg = process.argv[2]; // opcjonalny argument: ścieżka do pliku SQL
+  const sqlArg = process.argv[2]; // opcjonalny argument: ścieżka do pliku SQL lub specjalna komenda
   const sqlPath = resolveSqlPath(sqlArg);
 
   if (!process.env.DATABASE_URL) {
@@ -25,12 +25,8 @@ async function run() {
     process.exit(1);
   }
 
-  if (!fs.existsSync(sqlPath)) {
-    console.error(`ERROR: plik SQL nie istnieje pod ścieżką: ${sqlPath}`);
-    process.exit(1);
-  }
-
-  const sql = fs.readFileSync(sqlPath, 'utf8');
+  // Specjalna komenda: "show-constraints" wypisuje definicje constraintów tabeli reviews
+  const special = sqlArg && sqlArg.toLowerCase() === 'show-constraints';
 
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   try {
@@ -41,8 +37,25 @@ async function run() {
   }
 
   try {
-    await client.query(sql);
-    console.log('SQL executed');
+    if (special) {
+      const { rows } = await client.query(`
+        SELECT c.conname, pg_get_constraintdef(c.oid) AS definition
+        FROM pg_constraint c
+        JOIN pg_class t ON c.conrelid = t.oid
+        JOIN pg_namespace n ON t.relnamespace = n.oid
+        WHERE t.relname = 'reviews' AND n.nspname = 'public';
+      `);
+      console.log('Constraints for reviews table:');
+      rows.forEach(r => console.log(` - ${r.conname}: ${r.definition}`));
+    } else {
+      if (!fs.existsSync(sqlPath)) {
+        console.error(`ERROR: plik SQL nie istnieje pod ścieżką: ${sqlPath}`);
+        process.exit(1);
+      }
+      const sql = fs.readFileSync(sqlPath, 'utf8');
+      await client.query(sql);
+      console.log('SQL executed');
+    }
   } catch (err) {
     console.error('Error running SQL:', err);
     process.exitCode = 1;

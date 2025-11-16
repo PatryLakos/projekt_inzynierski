@@ -397,5 +397,24 @@ body {
 /* Utility: vertical stack spacing for stacked panels */
 .vstack { display: grid; gap: 20px; }
 
+/* ========== ADMIN: EDIT/ADD OFFER FORM ========== */
+.admin-form { display: grid; gap: 14px; }
+.admin-section { border-top: 1px dashed var(--border); padding-top: 12px; }
+.admin-section:first-child { border-top: 0; padding-top: 0; }
+.admin-section-title { font-size: 1.05rem; font-weight: 800; margin: 0 0 8px; }
+.form-row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; align-items: center; }
+.form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 900px){ .form-row, .form-row.three { grid-template-columns: 1fr; } }
+.help-text { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.divider { height: 1px; background: var(--border); margin: 6px 0; opacity: .6; }
+.sticky-actions {
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; justify-content: flex-end; gap: 10px;
+  padding: 12px 12px 12px; margin: -8px -8px -8px; border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(6px);
+}
+
 
 

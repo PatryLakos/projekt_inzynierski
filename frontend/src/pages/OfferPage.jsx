@@ -54,6 +54,17 @@ function diffNights(from, to) {
   return ms > 0 ? Math.round(ms / (1000 * 60 * 60 * 24)) : 0;
 }
 
+function boardLabel(code) {
+  switch (code) {
+    case 'BB': return 'Śniadania (BB)';
+    case 'HB': return 'HB';
+    case 'FB': return 'FB';
+    case 'AI': return 'All Inclusive';
+    case 'UAI': return 'Ultra All Inclusive';
+    default: return code ? code : '—';
+  }
+}
+
 export default function OfferPage() {
   const { id } = useParams();
   const auth = useAuth();
@@ -92,8 +103,9 @@ export default function OfferPage() {
   // Opinie
   const [reviewsList, setReviewsList] = useState([]);
   const [newText, setNewText] = useState("");
-  const [newRating, setNewRating] = useState(5);
+  const [newRating, setNewRating] = useState(10); // skala 0-10
   const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState("");
 
   // Pobieranie oferty
   useEffect(() => {
@@ -162,11 +174,14 @@ export default function OfferPage() {
     };
   }, [id]);
 
-  // Ujednolicenie wyżywienia z oferty (jeśli podane)
+  // Wybrane wyżywienie: jeśli jest Departure -> jego board, w innym wypadku board z oferty
   useEffect(() => {
-    if (!offer) return;
-    if (offer.board) setBoard(offer.board);
-  }, [offer]);
+    if (selectedDeparture && selectedDeparture.board) {
+      setBoard(selectedDeparture.board);
+      return;
+    }
+    if (offer && offer.board) setBoard(offer.board);
+  }, [offer, selectedDeparture]);
 
   // Galeria obrazków
   const gallery = useMemo(() => {
@@ -242,8 +257,25 @@ export default function OfferPage() {
 
   if (!offer) return null;
 
-  const ratingValue = Number(offer.rating || 4).toFixed(1);
-  const starCount = Math.max(1, Math.min(5, Math.round(offer.rating || 4)));
+  // Hotel "gwiazdki" ustawiane przez admina
+  const ratingValue = Number(offer.hotel_rating || offer.rating || 4).toFixed(1);
+  const starCount = Math.max(1, Math.min(5, Math.round(offer.hotel_rating || offer.rating || 4)));
+  // Opinie użytkowników (średnia + liczba) z agregatów API lub fallback z listy
+  const reviewsAvg = offer.reviews_avg != null
+    ? Number(offer.reviews_avg)
+    : (reviewsList.length ? (reviewsList.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviewsList.length) : 0);
+  const reviewsCount = offer.reviews_count != null ? Number(offer.reviews_count) : reviewsList.length;
+
+  // Skala prezentacyjna 0..10 (wartości już w DB w 0..10)
+  const reviewsScore10 = Math.round(reviewsAvg * 10) / 10;
+    function reviewLabel(score10) {
+      if (score10 == null || Number.isNaN(score10) || score10 <= 0) return 'Brak opinii';
+      if (score10 >= 9) return 'Fantastyczny';
+      if (score10 >= 8) return 'Bardzo dobry';
+      if (score10 >= 6) return 'Dobry';
+      if (score10 >= 4) return 'Średni';
+      return 'Słaby';
+    }
   const maxGuests = Math.max(1, Number(offer.capacity || 4));
   // Po wyborze konkretnego wylotu blokujemy zmianę transportu/miasta/board
   const lockedOptions = Boolean(selectedDeparture);
@@ -254,12 +286,20 @@ export default function OfferPage() {
       <section className="container" style={{ paddingTop: 16, paddingBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <h1 className="offer-title-lg" style={{ margin: 0 }}>{offer.title}</h1>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span className="muted">({ratingValue})</span>
-            <div aria-label={`Ocena ${ratingValue} na 5`} style={{ display: "flex", gap: 2 }}>
-              {Array.from({ length: starCount }).map((_, i) => (
-                <span key={i} aria-hidden>⭐</span>
-              ))}
+          <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div aria-label={`Hotel ${ratingValue} na 5`} style={{ display: 'flex', gap: 2 }}>
+                {Array.from({ length: starCount }).map((_, i) => <span key={i}>⭐</span>)}
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ background: '#0159c9', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 16, minWidth: 54, textAlign: 'center' }}>
+                {reviewsCount ? reviewsScore10.toFixed(1) : '—'}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
+                <span style={{ fontWeight: 600 }}>{reviewLabel(reviewsScore10)}</span>
+                <span className="muted" style={{ fontSize: 12 }}>{reviewsCount} opinii</span>
+              </div>
             </div>
           </div>
         </div>
@@ -445,18 +485,17 @@ export default function OfferPage() {
                   return (
                     <>
                       {hasAny ? (
-                        <div
-                          style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}
-                        >
-                          <div style={{ fontWeight: 800, fontSize: 22 }}>
-                            {avg.toFixed(1)} <span className="muted" style={{ fontSize: 14 }}>/ 5</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12, flexWrap: 'wrap' }}>
+                          <div style={{ background: '#0159c9', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 18, minWidth: 54, textAlign: 'center' }}>
+                            {reviewsScore10.toFixed(1)}
                           </div>
-                          <div aria-label={`Średnia ${avg} na 5`} style={{ display: "flex", gap: 4 }}>
-                            {Array.from({ length: Math.max(1, Math.min(5, Math.round(avg))) }).map((_, i) => (
-                              <span key={i} aria-hidden>⭐</span>
-                            ))}
+                          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
+                            <span style={{ fontWeight: 600 }}>{reviewLabel(reviewsScore10)}</span>
+                            <span className="muted" style={{ fontSize: 12 }}>{reviewsCount} opinii</span>
                           </div>
-                          <span className="muted">({reviews.length} opinii)</span>
+                          <div aria-label={`Średnia ${avg.toFixed(1)} na 5`} style={{ display: 'flex', gap: 4 }}>
+                            {Array.from({ length: Math.max(1, Math.min(5, Math.round(avg))) }).map((_, i) => <span key={i}>⭐</span>)}
+                          </div>
                         </div>
                       ) : (
                         <p className="muted" style={{ margin: 0 }}>Brak opinii dla tej oferty.</p>
@@ -487,8 +526,8 @@ export default function OfferPage() {
                                     <span className="muted" style={{ fontSize: 12 }}>
                                       {new Date(r.created_at).toLocaleDateString("pl-PL")}
                                     </span>
-                                    <span style={{ marginLeft: "auto" }} aria-label={`Ocena ${r.rating} na 5`}>
-                                      {Number(r.rating).toFixed(1)} ⭐
+                                    <span style={{ marginLeft: "auto", fontWeight:600 }} aria-label={`Ocena ${r.rating} na 10`}>
+                                      {Number(r.rating).toFixed(1)} /10
                                     </span>
                                   </div>
                                   <p style={{ margin: "6px 0 0" }}>{r.text}</p>
@@ -507,8 +546,10 @@ export default function OfferPage() {
                               e.preventDefault();
                               if (!newText.trim()) return;
                               setAdding(true);
+                              setAddError("");
                               try {
-                                await addOfferReview(id, { rating: newRating, text: newText.trim() });
+                                const clamp = (n) => Math.min(10, Math.max(0, Number(n) || 0));
+                                await addOfferReview(id, { rating: clamp(newRating), text: newText.trim() });
                                 const fresh = await getOfferReviews(id);
                                 setReviewsList(Array.isArray(fresh) ? fresh : []);
                                 try {
@@ -516,12 +557,18 @@ export default function OfferPage() {
                                   setOffer(updated);
                                 } catch {}
                                 setNewText("");
-                                setNewRating(5);
-                              } catch {}
+                                setNewRating(10);
+                              } catch (err) {
+                                const msg = err?.response?.data?.message || err?.message || "Nie udało się dodać opinii";
+                                setAddError(msg);
+                              }
                               setAdding(false);
                             }}
                             style={{ display: "grid", gap: 8 }}
                           >
+                            {addError && (
+                              <div style={{ color: 'crimson', fontWeight: 600 }}>{addError}</div>
+                            )}
                             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                               <label>Ocena:</label>
                               <select
@@ -530,7 +577,7 @@ export default function OfferPage() {
                                 className="select"
                                 style={{ width: 120 }}
                               >
-                                {[5, 4, 3, 2, 1].map((v) => (
+                                {[10,9,8,7,6,5,4,3,2,1,0].map((v) => (
                                   <option key={v} value={v}>{v}</option>
                                 ))}
                               </select>
@@ -639,7 +686,7 @@ export default function OfferPage() {
                 </div>
               </div>
 
-              {/* Wyżywienie (często stałe) */}
+              {/* Wyżywienie (z wybranego terminu jeśli zablokowane) */}
               <div className="field">
                 <div className="label">Wyżywienie</div>
                 <div className={lockedOptions ? "control is-locked tooltip-wrap" : "control"} data-tip={lockedOptions ? "Zablokowane po wyborze terminu" : undefined}>
@@ -654,6 +701,8 @@ export default function OfferPage() {
                     <option value="BB">Śniadania (BB)</option>
                     <option value="HB">Śniadania i obiadokolacje (HB)</option>
                     <option value="AI">All Inclusive (AI)</option>
+                    <option value="FB">Full Board (FB)</option>
+                    <option value="UAI">Ultra All Inclusive (UAI)</option>
                   </select>
                 </div>
               </div>
@@ -678,7 +727,7 @@ export default function OfferPage() {
                     title: offer.title,
                     image: offer.image || (Array.isArray(offer.images) && offer.images[0]) || "",
                     location: offer.location,
-                    rating: offer.rating,
+                    rating: offer.hotel_rating || offer.rating || 0,
                     guests,
                     dateFrom,
                     dateTo,
@@ -776,7 +825,7 @@ function DeparturesModal({ open, onClose, departures = [], loading, onSelect }) 
                     <div style={{ fontWeight: 700 }}>
                       {formatDate(d.departure_date)}{d.return_date ? ` – ${formatDate(d.return_date)}` : ''}
                     </div>
-                    <div className="muted" style={{ fontSize: 12 }}>Wylot: {d.origin_city} · {d.transport}</div>
+                    <div className="muted" style={{ fontSize: 12 }}>Wylot: {d.origin_city} · {d.transport} · {boardLabel(d.board)}</div>
                   </div>
                   <div style={{ minWidth: 120, textAlign: 'right', fontWeight: 700 }}>
                     {Number(d.price).toLocaleString('pl-PL')} zł

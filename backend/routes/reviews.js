@@ -37,8 +37,8 @@ router.post('/offers/:offerId/reviews', auth, async (req, res) => {
     }
     const { rating, text } = req.body || {};
     const rVal = Number(rating);
-    if (Number.isNaN(rVal) || rVal < 1 || rVal > 5) {
-      return res.status(400).json({ message: 'rating must be 1..5' });
+    if (Number.isNaN(rVal) || rVal < 0 || rVal > 10) {
+      return res.status(400).json({ message: 'rating must be 0..10' });
     }
     const cleanText = (text || '').trim();
     if (!cleanText) return res.status(400).json({ message: 'text required' });
@@ -53,15 +53,7 @@ router.post('/offers/:offerId/reviews', auth, async (req, res) => {
        RETURNING id, offer_id, author_id, rating, text, created_at`,
       [offerId, req.user.id, rVal, cleanText]
     );
-
-    // Recalculate and update average rating on offers
-    const { rows: avgRows } = await pool.query(
-      'SELECT ROUND(AVG(rating)::numeric,1) AS avg FROM reviews WHERE offer_id=$1',
-      [offerId]
-    );
-    const avg = avgRows[0]?.avg ?? 4.0;
-    await pool.query('UPDATE offers SET rating=$1, updated_at=NOW() WHERE id=$2', [avg, offerId]);
-
+    // Hotel gwiazdki (offers.rating) NIE są aktualizowane przez opinie.
     res.status(201).json(rows[0]);
   } catch (err) {
     console.error('POST /api/offers/:offerId/reviews error:', err);
@@ -82,10 +74,7 @@ router.delete('/reviews/:id', auth, async (req, res) => {
       return res.status(403).json({ message: 'forbidden' });
     }
     await pool.query('DELETE FROM reviews WHERE id=$1', [id]);
-    // Recompute avg
-    const { rows: avgRows } = await pool.query('SELECT ROUND(AVG(rating)::numeric,1) AS avg FROM reviews WHERE offer_id=$1', [review.offer_id]);
-    const newAvg = avgRows[0]?.avg ?? 4.0;
-    await pool.query('UPDATE offers SET rating=$1, updated_at=NOW() WHERE id=$2', [newAvg, review.offer_id]);
+    // Nie modyfikujemy hotelowych gwiazdek przy usuwaniu opinii.
     res.status(204).end();
   } catch (err) {
     console.error('DELETE /api/reviews/:id error:', err);

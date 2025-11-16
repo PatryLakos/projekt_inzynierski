@@ -12,23 +12,30 @@ router.get('/', async (req, res) => {
     const limit = Math.min(500, Math.max(1, parseInt(req.query.limit || '100', 10)));
     const pool = db();
     const { rows } = await pool.query(
-      `SELECT o.id, o.title, o.description, o.location, o.price, o.currency, o.board,
-              o.rating, o.image, o.images, o.lat, o.lon, o.amenities, o.attractions,
+      `SELECT o.id, o.title, o.description, o.location,
+              o.rating AS hotel_rating, o.image, o.images, o.lat, o.lon, o.amenities, o.attractions,
               o.capacity, o.host_user_id, o.active, o.default_departure_id, o.created_at, o.updated_at,
               COALESCE(od.departure_date, oe.departure_date) AS default_departure_date,
               COALESCE(od.return_date, oe.return_date) AS default_return_date,
               COALESCE(od.origin_city, oe.origin_city) AS default_origin_city,
               COALESCE(od.transport, oe.transport) AS default_transport,
-              COALESCE(od.price_per_person, oe.price_per_person) AS default_price
+              COALESCE(od.board, oe.board) AS board,
+              COALESCE(od.price_per_person, oe.price_per_person) AS price,
+              COALESCE(od.currency, oe.currency) AS currency,
+              rv.reviews_avg, rv.reviews_count
        FROM offers o
        LEFT JOIN offer_departures od ON od.id = o.default_departure_id
        LEFT JOIN LATERAL (
-         SELECT d.departure_date, d.return_date, d.origin_city, d.transport, d.price_per_person
+         SELECT d.departure_date, d.return_date, d.origin_city, d.transport, d.board, d.price_per_person, d.currency
          FROM offer_departures d
          WHERE d.offer_id = o.id
          ORDER BY d.departure_date ASC
          LIMIT 1
        ) oe ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT ROUND(AVG(r.rating)::numeric,1) AS reviews_avg, COUNT(r.id) AS reviews_count
+         FROM reviews r WHERE r.offer_id = o.id
+       ) rv ON TRUE
        ORDER BY o.created_at DESC
        LIMIT $1`,
       [limit]
@@ -47,9 +54,7 @@ router.post('/', async (req, res) => {
       title,
       description = null,
       location,
-      price,
-      currency = 'PLN',
-      board = null,
+      // board moved to offer_departures; ignore if present
       rating = 4.0,
       image = null,
       lat = null,
@@ -61,13 +66,8 @@ router.post('/', async (req, res) => {
       active = true,
     } = req.body;
 
-    if (!title || !location || price === undefined) {
-      return res.status(400).json({ message: 'title, location, price required' });
-    }
-
-    const parsedPrice = Number(price);
-    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
-      return res.status(400).json({ message: 'price must be a non-negative number' });
+    if (!title || !location) {
+      return res.status(400).json({ message: 'title, location required' });
     }
 
     const parsedCapacity = parseInt(capacity, 10);
@@ -81,10 +81,7 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ message: 'host_user_id must be UUID or null' });
     }
 
-    const allowedBoards = ['BB','HB','FB','AI','UAI'];
-    if (board !== null && board !== '' && !allowedBoards.includes(String(board))) {
-      return res.status(400).json({ message: 'board must be one of BB, HB, FB, AI, UAI or null' });
-    }
+    // board validation handled when creating departures
 
   // ensure json arrays
   const imgs = Array.isArray(req.body.images) ? req.body.images : [];
@@ -94,21 +91,18 @@ router.post('/', async (req, res) => {
     const pool = db();
     const insertSql = `
       INSERT INTO offers
-        (title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions,
+        (title, description, location, rating, image, images, lat, lon, amenities, attractions,
          capacity, host_user_id, active)
       VALUES
-        ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12::jsonb,$13::jsonb,
-         $14,$15,$16)
-      RETURNING id, title, description, location, price, currency, board, rating, image, images, lat, lon, amenities, attractions,
+        ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9::jsonb,$10::jsonb,
+         $11,$12,$13)
+      RETURNING id, title, description, location, rating, image, images, lat, lon, amenities, attractions,
                 capacity, host_user_id, active, default_departure_id, created_at;
     `;
     const params = [
       title,
       description,
       location,
-      parsedPrice,
-      currency,
-      board || null,
       Number(rating) || 0,
       image,
       JSON.stringify(imgs),
@@ -138,23 +132,30 @@ router.get('/:id', async (req, res) => {
     }
     const pool = db();
     const { rows } = await pool.query(
-      `SELECT o.id, o.title, o.description, o.location, o.price, o.currency, o.board,
-              o.rating, o.image, o.images, o.lat, o.lon, o.amenities, o.attractions,
+      `SELECT o.id, o.title, o.description, o.location,
+              o.rating AS hotel_rating, o.image, o.images, o.lat, o.lon, o.amenities, o.attractions,
               o.capacity, o.host_user_id, o.active, o.default_departure_id, o.created_at, o.updated_at,
               COALESCE(od.departure_date, oe.departure_date) AS default_departure_date,
               COALESCE(od.return_date, oe.return_date) AS default_return_date,
               COALESCE(od.origin_city, oe.origin_city) AS default_origin_city,
               COALESCE(od.transport, oe.transport) AS default_transport,
-              COALESCE(od.price_per_person, oe.price_per_person) AS default_price
+              COALESCE(od.board, oe.board) AS board,
+              COALESCE(od.price_per_person, oe.price_per_person) AS price,
+              COALESCE(od.currency, oe.currency) AS currency,
+              rv.reviews_avg, rv.reviews_count
        FROM offers o
        LEFT JOIN offer_departures od ON od.id = o.default_departure_id
        LEFT JOIN LATERAL (
-         SELECT d.departure_date, d.return_date, d.origin_city, d.transport, d.price_per_person
+         SELECT d.departure_date, d.return_date, d.origin_city, d.transport, d.board, d.price_per_person, d.currency
          FROM offer_departures d
          WHERE d.offer_id = o.id
          ORDER BY d.departure_date ASC
          LIMIT 1
        ) oe ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT ROUND(AVG(r.rating)::numeric,1) AS reviews_avg, COUNT(r.id) AS reviews_count
+         FROM reviews r WHERE r.offer_id = o.id
+       ) rv ON TRUE
        WHERE o.id=$1
        LIMIT 1`,
       [id]
@@ -207,8 +208,8 @@ router.get('/:id/departures', async (req, res) => {
 
     const pool = db();
     const { rows } = await pool.query(
-      `SELECT id, offer_id, departure_date, return_date, price_per_person AS price,
-              currency, origin_city, transport, seats_total, seats_sold, meta
+            `SELECT id, offer_id, departure_date, return_date, price_per_person AS price,
+              currency, origin_city, transport, board, seats_total, seats_sold, meta
        FROM offer_departures
        WHERE ${where.join(' AND ')}
        ORDER BY departure_date ASC

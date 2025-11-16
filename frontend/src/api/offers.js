@@ -19,7 +19,13 @@ export async function getOfferReviews(offerId) {
 }
 
 export async function addOfferReview(offerId, { rating, text }) {
-  const { data } = await http.post(`/offers/${offerId}/reviews`, { rating, text });
+  // Ensure auth header is present even if defaults were lost
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  const { data } = await http.post(
+    `/offers/${offerId}/reviews`,
+    { rating, text },
+    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
+  );
   return data;
 }
 

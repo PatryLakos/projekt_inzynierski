@@ -13,6 +13,7 @@ import AdminPage from './pages/AdminPage';
 import AdminUsers from './pages/AdminUsers';
 import AdminOffers from './pages/AdminOffers';
 import AdminBookings from './pages/AdminBookings';
+import AdminDepartures from './pages/AdminDepartures';
 
 
 export default function App() {
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/offers" element={<AdminOffers />} />
             <Route path="/admin/bookings" element={<AdminBookings />} />
+            <Route path="/admin/departures" element={<AdminDepartures />} />
           </Route>
         </Routes>
       </BookingProvider>

@@ -59,6 +59,7 @@ export default function Navbar() {
                 <NavLink to="/admin/users">Użytkownicy</NavLink>
                 <NavLink to="/admin/offers">Oferty</NavLink>
                 <NavLink to="/admin/bookings">Rezerwacje</NavLink>
+                <NavLink to="/admin/departures">Terminy</NavLink>
               </>
             ) : (
               <>
