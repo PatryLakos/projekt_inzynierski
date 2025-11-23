@@ -1,18 +1,10 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import SearchForm from "../features/search/SearchForm";
-import OfferCard from "../components/OfferCard";
 import Reviews from "../components/Reviews";
-import { searchOffers } from "../api/offers";
 import DestinationGrid from "../components/DestinationGrid";
+import PopularOffersCarousel from "../components/PopularOffersCarousel";
 
 export default function HomePage() {
-  const [samples, setSamples] = useState(null);
-
-  useEffect(() => {
-    searchOffers({ q: "" }).then((l) => setSamples(l.slice(0, 12)));
-  }, []);
-
   return (
     <>
       {/* HERO */}
@@ -33,36 +25,13 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* POPULARNE OFERTY */}
+      {/* POPULARNE OFERTY – karuzela top 8 */}
       <section className="section section-narrow">
-        <div className="section-header">
-          <h2 className="section-title">Popularne oferty</h2>
-          <span className="section-subtitle">{samples?.length ?? 0} propozycje</span>
-          <div className="section-cta">
-            <Link
-              to="/search"
-              className="button"
-              style={{ background: "var(--navbar-fg)", color: "var(--navbar-bg)" }}
-            >
-              Zobacz wszystkie
-            </Link>
-          </div>
+        <div style={{ marginTop: 12, textAlign: 'right' }}>
+          <Link to="/search" className="button ghost">Zobacz wszystkie oferty</Link>
         </div>
+        <PopularOffersCarousel />
 
-        {/* SIATKA 3/2/1 – WAŻNE: klasa 'offers-grid' */}
-        <div className="offers-grid">
-          {samples?.map((of) => (
-            <OfferCard key={of.id} offer={of} className="offer-card-lg" />
-          ))}
-
-          {!samples && (
-            <>
-              <div className="skeleton-card" />
-              <div className="skeleton-card" />
-              <div className="skeleton-card" />
-            </>
-          )}
-        </div>
       </section>
       {}
     
@@ -89,11 +58,6 @@ export default function HomePage() {
     { name: "Malediwy", image: "https://plus.unsplash.com/premium_photo-1666286163385-abe05f0326c4?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=2275" },
   ]}
 />
-
-{}
-<div className="section-narrow">
-  <Reviews />
-</div>
 
 
     </>

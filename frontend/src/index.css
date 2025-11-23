@@ -360,6 +360,32 @@ body {
   }
 }
 
+/* ========== KARUZELA POPULARNYCH OFERT ========== */
+.carousel-shell { position: relative; }
+.carousel-header { display:flex; align-items:center; gap:12px; }
+.carousel-track { display:flex; gap:16px; overflow-x:auto; overflow-y:hidden; padding:12px 4px 6px; scroll-behavior:smooth; }
+.carousel-track::-webkit-scrollbar { height:6px; }
+.carousel-track::-webkit-scrollbar-track { background: transparent; }
+.carousel-track::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 4px; }
+.carousel-item { flex:0 0 300px; }
+@media (max-width: 760px){ .carousel-item { flex:0 0 85%; } }
+/* Strzałki karuzeli (tylko w obrębie karuzeli) */
+.carousel-shell .carousel-btn { position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; border:none; background:var(--navbar-fg); color:var(--navbar-bg); font-size:26px; cursor:pointer; box-shadow: var(--shadow); display:grid; place-items:center; transition: background .2s, opacity .2s; }
+.carousel-shell .carousel-btn.left { left:4px; }
+.carousel-shell .carousel-btn.right { right:4px; }
+.carousel-shell .carousel-btn:hover { background: color-mix(in srgb, var(--navbar-fg) 88%, black 8%); }
+@media (max-width: 900px){ .carousel-shell .carousel-btn { width:38px; height:38px; font-size:22px; } }
+@media (max-width: 760px){ .carousel-shell .carousel-btn { top:42%; } }
+
+/* Wariant szerzszy i niższy kart w karuzeli popularnych ofert */
+.popular-carousel .carousel-item { flex:0 0 340px; }
+@media (max-width: 760px){ .popular-carousel .carousel-item { flex:0 0 92%; } }
+.offer-card-carousel { grid-template-columns: 160px 1fr; min-height:190px; }
+@media (max-width: 760px){ .offer-card-carousel { grid-template-columns: 1fr; min-height: 0; } }
+/* Obrazek w wersji karuzelowej (niższy profil) */
+.offer-card-carousel .offer-thumb-wrap { min-height:190px; }
+@media (max-width: 760px){ .offer-card-carousel .offer-thumb-wrap { min-height:160px; } }
+
 /* 1 kolumna: telefon / małe tablety */
 @media (max-width: 760px) {
   .offers-grid {
@@ -415,6 +441,31 @@ body {
   border-top: 1px solid var(--border);
   backdrop-filter: blur(6px);
 }
+
+/* ========== MODAL FILTRÓW ========== */
+.modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.55); backdrop-filter: blur(4px); display:grid; place-items:center; z-index:100; }
+.modal-shell { width:min(760px,92%); background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:0 20px 48px rgba(15,23,42,.25); display:flex; flex-direction:column; max-height:86vh; }
+.modal-header { display:flex; align-items:center; justify-content:space-between; padding:18px 20px 12px; }
+.modal-title { margin:0; font-size:1.2rem; font-weight:700; }
+.modal-close { background:transparent; border:none; font-size:28px; line-height:1; cursor:pointer; color:var(--muted); }
+.modal-body { padding:4px 20px 4px; overflow-y:auto; }
+.modal-footer { display:flex; justify-content:flex-end; gap:10px; padding:16px 20px 18px; border-top:1px solid var(--border); }
+.filters-body { display:grid; gap:20px; }
+.filters-grid { display:grid; gap:14px; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); }
+.filter-field { display:grid; gap:6px; }
+.filter-field label { font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.3px; }
+.filter-section { display:grid; gap:12px; padding:12px 14px 16px; border:1px solid var(--border); border-radius:16px; background:color-mix(in srgb, var(--surface) 92%, transparent); }
+.filter-section-title { margin:0; font-size:.85rem; text-transform:uppercase; letter-spacing:.8px; font-weight:800; color:var(--muted); }
+.chips-row { display:flex; flex-wrap:wrap; gap:10px; }
+.amenities-cloud { display:flex; flex-wrap:wrap; gap:8px; max-height:180px; overflow:auto; padding:4px 2px; }
+.chip { border:1px solid var(--border); background:color-mix(in srgb, var(--surface) 75%, var(--primary) 0%); color:var(--text); padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; cursor:pointer; transition:background .15s,border-color .15s, color .15s; }
+.chip:hover { background:color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.chip.active { background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 2px 8px rgba(15,23,42,.25); }
+.stars-select { display:flex; gap:4px; }
+.stars-select .star { background:transparent; border:1px solid var(--border); width:40px; height:38px; display:grid; place-items:center; border-radius:12px; cursor:pointer; font-size:18px; transition:background .2s, transform .15s; }
+.stars-select .star:hover { background:color-mix(in srgb, var(--primary) 14%, var(--surface)); transform:translateY(-2px); }
+.stars-select .star.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.stars-select .star.active:hover { background:var(--primary-600); }
 
 
 

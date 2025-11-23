@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 
 export default function LoginPage() {
@@ -11,6 +11,7 @@ export default function LoginPage() {
 
   const [loading, setLoading] = useState(false);
   const auth = useAuth();
+  const loc = useLocation();
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -22,7 +23,10 @@ export default function LoginPage() {
     try {
       setLoading(true);
       const { user } = await auth.loginWithCredentials({ email, password: pass });
-      if (user?.role === 'admin') {
+      const redirectTo = loc.state?.redirectTo;
+      if (redirectTo) {
+        nav(redirectTo, { replace: true });
+      } else if (user?.role === 'admin') {
         nav("/admin", { replace: true });
       } else {
         nav("/", { replace: true });

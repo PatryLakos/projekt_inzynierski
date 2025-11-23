@@ -106,10 +106,19 @@ export default function Navbar() {
                     role="menuitem"
                     type="button"
                     className="dropdown-item"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => { setMenuOpen(false); nav('/profile'); }}
                     style={itemStyle}
                   >
                     Mój profil
+                  </button>
+                  <button
+                    role="menuitem"
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => { setMenuOpen(false); nav('/favorites'); }}
+                    style={itemStyle}
+                  >
+                    Ulubione oferty
                   </button>
                   <button
                     role="menuitem"

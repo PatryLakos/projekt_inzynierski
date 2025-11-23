@@ -14,6 +14,8 @@ import AdminUsers from './pages/AdminUsers';
 import AdminOffers from './pages/AdminOffers';
 import AdminBookings from './pages/AdminBookings';
 import AdminDepartures from './pages/AdminDepartures';
+import ProfilePage from './pages/ProfilePage';
+import FavoritesPage from './pages/FavoritesPage';
 
 
 export default function App() {
@@ -35,6 +37,8 @@ export default function App() {
             <Route path="/admin/offers" element={<AdminOffers />} />
             <Route path="/admin/bookings" element={<AdminBookings />} />
             <Route path="/admin/departures" element={<AdminDepartures />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/favorites" element={<FavoritesPage />} />
           </Route>
         </Routes>
       </BookingProvider>

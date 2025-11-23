@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { getOffer, getOfferReviews, addOfferReview, getOfferDepartures } from "../api/offers";
+import { getOffer, getOfferReviews, addOfferReview, getOfferDepartures, favoriteOffer, unfavoriteOffer } from "../api/offers";
 import { useAuth } from "../features/auth/AuthContext";
 import WeatherWidget from "../components/WeatherWidget";
 import MapWidget from "../components/MapWidget";
@@ -74,6 +74,8 @@ export default function OfferPage() {
   // Dane oferty i stan ładowania
   const [offer, setOffer] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [favLoading, setFavLoading] = useState(false);
+  const [favError, setFavError] = useState('');
 
   // Zakładki i aktywna sekcja
   const [tabs] = useState([
@@ -280,28 +282,61 @@ export default function OfferPage() {
   // Po wyborze konkretnego wylotu blokujemy zmianę transportu/miasta/board
   const lockedOptions = Boolean(selectedDeparture);
 
+  const isFav = !!offer?.is_favorite;
+
   return (
     <>
       {/* Header */}
       <section className="container" style={{ paddingTop: 16, paddingBottom: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h1 className="offer-title-lg" style={{ margin: 0 }}>{offer.title}</h1>
-          <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <div aria-label={`Hotel ${ratingValue} na 5`} style={{ display: 'flex', gap: 2 }}>
-                {Array.from({ length: starCount }).map((_, i) => <span key={i}>⭐</span>)}
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:24, flexWrap:'wrap' }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <h1 className="offer-title-lg" style={{ margin: 0 }}>{offer.title}</h1>
+            <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div aria-label={`Hotel ${ratingValue} na 5`} style={{ display: 'flex', gap: 2 }}>
+                  {Array.from({ length: starCount }).map((_, i) => <span key={i}>⭐</span>)}
+                </div>
               </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ background: '#0159c9', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 16, minWidth: 54, textAlign: 'center' }}>
-                {reviewsCount ? reviewsScore10.toFixed(1) : '—'}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
-                <span style={{ fontWeight: 600 }}>{reviewLabel(reviewsScore10)}</span>
-                <span className="muted" style={{ fontSize: 12 }}>{reviewsCount} opinii</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ background: '#0159c9', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 16, minWidth: 54, textAlign: 'center' }}>
+                  {reviewsCount ? reviewsScore10.toFixed(1) : '—'}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
+                  <span style={{ fontWeight: 600 }}>{reviewLabel(reviewsScore10)}</span>
+                  <span className="muted" style={{ fontSize: 12 }}>{reviewsCount} opinii</span>
+                </div>
               </div>
             </div>
           </div>
+          {auth.isAuthenticated && (
+            <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:4 }}>
+              <button
+                type="button"
+                className={isFav ? 'button' : 'button ghost'}
+                disabled={favLoading}
+                onClick={async ()=>{
+                  setFavError('');
+                  setFavLoading(true);
+                  try {
+                    if (isFav) {
+                      await unfavoriteOffer(id);
+                    } else {
+                      await favoriteOffer(id);
+                    }
+                    const updated = await getOffer(id);
+                    setOffer(updated);
+                  } catch (e) {
+                    const msg = e?.response?.data?.message || e.message || 'Błąd zmiany ulubionych';
+                    setFavError(msg);
+                  } finally {
+                    setFavLoading(false);
+                  }
+                }}
+                style={{ display:'flex', alignItems:'center', gap:8 }}
+              >{isFav ? 'Usuń z ulubionych' : 'Polub ofertę'} {isFav ? '❤️' : '🤍'}</button>
+              {favError && <div style={{ color:'crimson', fontSize:12 }}>{favError}</div>}
+            </div>
+          )}
         </div>
         <p className="muted" style={{ margin: "6px 0 0" }}>{offer.location}</p>
       </section>
@@ -740,6 +775,10 @@ export default function OfferPage() {
                     currency: offer.currency || 'PLN',
                   };
                   setSelectedOffer(payload);
+                  if (!auth?.isAuthenticated) {
+                    nav('/login', { state: { redirectTo: '/checkout' } });
+                    return;
+                  }
                   nav('/checkout');
                 }}
               >

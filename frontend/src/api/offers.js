@@ -45,3 +45,29 @@ export async function getOfferDepartures(offerId, params = {}) {
   const { data } = await http.get(`/offers/${offerId}/departures${qs ? `?${qs}` : ''}`);
   return Array.isArray(data) ? data : [];
 }
+
+export async function favoriteOffer(offerId) {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const { data } = await http.post(`/offers/${offerId}/favorite`, {}, { headers });
+  return data;
+}
+
+export async function unfavoriteOffer(offerId) {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  await http.delete(`/offers/${offerId}/favorite`, { headers });
+  return true;
+}
+
+export async function getMyFavorites() {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  if (!token) return [];
+  const { data } = await http.get('/users/me/favorites', { headers: { Authorization: `Bearer ${token}` } });
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getPopularOffers() {
+  const { data } = await http.get('/offers/popular');
+  return Array.isArray(data) ? data : [];
+}

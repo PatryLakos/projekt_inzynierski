@@ -24,8 +24,14 @@ export default function CheckoutPage() {
   const auth = useAuth();
 
   useEffect(() => {
-    if (!selectedOffer) nav("/", { replace: true });
-  }, [selectedOffer, nav]);
+    if (!selectedOffer) {
+      nav("/", { replace: true });
+      return;
+    }
+    if (!auth?.isAuthenticated) {
+      nav('/login', { replace: true, state: { redirectTo: '/checkout' } });
+    }
+  }, [selectedOffer, auth?.isAuthenticated, nav]);
 
   const form = useForm({
     resolver: zodResolver(FormSchema),

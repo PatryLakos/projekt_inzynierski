@@ -5,6 +5,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Danger in dev only: drop for clean recreate
 DROP TABLE IF EXISTS bookings CASCADE;
+DROP TABLE IF EXISTS favorites_offers CASCADE;
 DROP TABLE IF EXISTS offer_departures CASCADE;
 DROP TABLE IF EXISTS offers CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
@@ -143,3 +144,15 @@ CREATE TABLE IF NOT EXISTS reviews (
 );
 
 CREATE INDEX IF NOT EXISTS reviews_offer_idx ON reviews (offer_id);
+
+-- Favorites (offers bookmarked by users)
+CREATE TABLE IF NOT EXISTS favorites_offers (
+  id SERIAL PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, offer_id)
+);
+
+CREATE INDEX IF NOT EXISTS favorites_offers_user_idx ON favorites_offers (user_id);
+CREATE INDEX IF NOT EXISTS favorites_offers_offer_idx ON favorites_offers (offer_id);
