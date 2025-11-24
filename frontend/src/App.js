@@ -16,6 +16,7 @@ import AdminBookings from './pages/AdminBookings';
 import AdminDepartures from './pages/AdminDepartures';
 import ProfilePage from './pages/ProfilePage';
 import FavoritesPage from './pages/FavoritesPage';
+import CheckoutAddress from "./pages/CheckoutAddress";
 
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="/offer/:id" element={<OfferPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/checkout/success" element={<CheckoutSuccess />} />
+
             <Route path="*" element={<Navigate to="/" replace />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
@@ -39,6 +41,8 @@ export default function App() {
             <Route path="/admin/departures" element={<AdminDepartures />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/checkout/address" element={<CheckoutAddress />} />
           </Route>
         </Routes>
       </BookingProvider>
