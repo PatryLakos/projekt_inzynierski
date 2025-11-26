@@ -85,48 +85,276 @@ export default function SearchPage() {
   return (
     <section className="search-results container">
       <div className="search-header">
-        <h2 className="section-title">
-          Wyniki {q && <>dla: „{q}”</>}
-        </h2>
-        <p className="search-count">{filtered?.length ?? 0} ofert</p>
-      </div>
-
-      <div className="search-toolbar" style={{ display:'flex', gap:12, alignItems:'center', margin:'12px 0 18px' }}>
-        <button type="button" className="button ghost" onClick={()=>setShowFilters(true)}>
-          Filtruj
-          {Object.values(filters).some(v=>v) && (
-            <span style={{ marginLeft:6, background:'var(--primary)', color:'#fff', padding:'2px 6px', borderRadius:8, fontSize:12 }}>
-              {Object.values(filters).filter(v=>v).length}
-            </span>
-          )}
-        </button>
-        <select
-          className="select"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-        >
-          <option value="relevance">Trafność</option>
-          <option value="priceAsc">Cena ↑</option>
-          <option value="priceDesc">Cena ↓</option>
-          <option value="ratingDesc">Ocena</option>
-        </select>
-      </div>
-
-      {!filtered && <p className="muted">Ładowanie…</p>}
-      {filtered?.length === 0 && <p className="muted">Brak ofert.</p>}
-
-      {filtered && filtered.length > 0 && (
-        <div className="offers-grid">
-          {filtered.map((of) => (
-            <OfferCard key={of.id} offer={of} />
-          ))}
+        <div>
+          <h2 className="section-title">
+            {q ? <>Wyniki dla: „{q}”</> : "Wyniki wyszukiwania"}
+          </h2>
+          <p className="search-count">Znaleziono {filtered?.length ?? 0} ofert</p>
         </div>
-      )}
+
+        <div className="search-sort">
+          <span className="muted" style={{ fontSize: 13 }}>Sortuj od</span>
+          <select
+            className="select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="relevance">Najtrafniejsze</option>
+            <option value="priceAsc">Najtańsze</option>
+            <option value="priceDesc">Najdroższe</option>
+            <option value="ratingDesc">Najlepiej oceniane</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="search-layout">
+        {/* LEWA KOLUMNA – FILTRY */}
+        <aside className="search-filters">
+          <div className="card" style={{ position: "sticky", top: 90 }}>
+            <div className="card-body" style={{ display: "grid", gap: 16 }}>
+              <h3 style={{ margin: 0, fontSize: 16 }}>Filtrowanie</h3>
+
+              {/* Wszystkie filtry, jeden pod drugim */}
+              <div className="filter-section">
+                <h4 className="filter-section-title">Cena</h4>
+                <div className="filters-grid">
+                  <div className="filter-field">
+                    <label htmlFor="side-f-price-min">Min</label>
+                    <input
+                      id="side-f-price-min"
+                      className="input"
+                      type="number"
+                      min={0}
+                      value={filters.priceMin ?? ""}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          priceMin: e.target.value ? Number(e.target.value) : null,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="filter-field">
+                    <label htmlFor="side-f-price-max">Max</label>
+                    <input
+                      id="side-f-price-max"
+                      className="input"
+                      type="number"
+                      min={0}
+                      value={filters.priceMax ?? ""}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          priceMax: e.target.value ? Number(e.target.value) : null,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="filter-section">
+                <h4 className="filter-section-title">Oceny & Opinie</h4>
+                <div className="filters-grid">
+                  <div className="filter-field">
+                    <label htmlFor="side-f-rating-min">Min ocena (0-10)</label>
+                    <select
+                      id="side-f-rating-min"
+                      className="select"
+                      value={filters.ratingMin ?? ""}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          ratingMin: e.target.value ? Number(e.target.value) : null,
+                        }))
+                      }
+                    >
+                      <option value="">Dowolna</option>
+                      {Array.from({ length: 21 }, (_, i) => (10 - i * 0.5).toFixed(1)).map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="filter-field">
+                    <label htmlFor="side-f-reviews-min">Min opinii</label>
+                    <input
+                      id="side-f-reviews-min"
+                      className="input"
+                      type="number"
+                      min={0}
+                      value={filters.reviewsMin ?? ""}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          reviewsMin: e.target.value ? Number(e.target.value) : null,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="filter-section">
+                <h4 className="filter-section-title">Wyżywienie</h4>
+                <div className="chips-row">
+                  {["BB", "HB", "FB", "AI", "UAI"].map((b) => (
+                    <button
+                      type="button"
+                      key={b}
+                      className={filters.board === b ? "chip active" : "chip"}
+                      onClick={() =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          board: prev.board === b ? null : b,
+                        }))
+                      }
+                    >
+                      {b}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="filter-section">
+                <h4 className="filter-section-title">Transport</h4>
+                <div className="chips-row">
+                  {["Samolot", "Autokar", "Dojazd wlasny"].map((t) => (
+                    <button
+                      type="button"
+                      key={t}
+                      className={filters.transport === t ? "chip active" : "chip"}
+                      onClick={() =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          transport: prev.transport === t ? null : t,
+                        }))
+                      }
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="filter-section">
+                <h4 className="filter-section-title">Data</h4>
+                <div className="filters-grid">
+                  <div className="filter-field">
+                    <label htmlFor="side-f-date-from">Od (wyjazd)</label>
+                    <input
+                      id="side-f-date-from"
+                      type="date"
+                      className="input"
+                      value={filters.departureFrom ?? ""}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          departureFrom: e.target.value || null,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="filter-field">
+                    <label htmlFor="side-f-date-to">Do (powrót)</label>
+                    <input
+                      id="side-f-date-to"
+                      type="date"
+                      className="input"
+                      value={filters.departureTo ?? ""}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          departureTo: e.target.value || null,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="filter-section">
+                <h4 className="filter-section-title">Miasto wylotu</h4>
+                <div className="filters-grid">
+                  <div className="filter-field">
+                    <label htmlFor="side-f-origin">Miasto</label>
+                    <input
+                      id="side-f-origin"
+                      className="input"
+                      type="text"
+                      value={filters.originCity ?? ""}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          originCity: e.target.value || null,
+                        }))
+                      }
+                      placeholder="np. Warszawa"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="filter-section">
+                <h4 className="filter-section-title">Udogodnienia</h4>
+                <div className="amenities-cloud">
+                  {availableAmenities.length === 0 && (
+                    <p style={{ fontSize: 12, color: "var(--muted)" }}>
+                      Brak danych o udogodnieniach.
+                    </p>
+                  )}
+                  {availableAmenities.map((a) => (
+                    <button
+                      type="button"
+                      key={a}
+                      className={
+                        filters.amenities && filters.amenities.includes(a)
+                          ? "chip active"
+                          : "chip"
+                      }
+                      onClick={() =>
+                        setFilters((prev) => {
+                          const current = prev.amenities || [];
+                          const exists = current.includes(a);
+                          const next = exists
+                            ? current.filter((x) => x !== a)
+                            : [...current, a];
+                          return {
+                            ...prev,
+                            amenities: next.length ? next : null,
+                          };
+                        })
+                      }
+                    >
+                      {a}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* PRAWA KOLUMNA – LISTA OFERT */}
+        <div className="search-results-list">
+          {!filtered && <p className="muted">Ładowanie…</p>}
+          {filtered?.length === 0 && <p className="muted">Brak ofert.</p>}
+
+          {filtered && filtered.length > 0 && (
+            <div className="offers-list-column">
+              {filtered.map((of) => (
+                <OfferCard key={of.id} offer={of} className="offer-card-carousel" />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
       <OffersFilterModal
         open={showFilters}
-        onClose={()=>setShowFilters(false)}
-        onApply={(f)=> setFilters(f)}
+        onClose={() => setShowFilters(false)}
+        onApply={(f) => setFilters(f)}
         initial={filters}
         availableAmenities={availableAmenities}
       />

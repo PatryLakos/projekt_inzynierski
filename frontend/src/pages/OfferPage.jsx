@@ -191,15 +191,18 @@ export default function OfferPage() {
     const imgs = Array.isArray(offer.images) ? offer.images.filter(Boolean) : [];
     if (imgs.length) return imgs;
     const seed = encodeURIComponent((offer.title || "offer").replace(/\s+/g, "-"));
-    const base = offer.image || `https://picsum.photos/seed/${seed}/1200/800`;
+    const base = offer.image || `https://picsum.photos/seed/${seed}/1600/1000`;
     return [
       base,
-      `https://picsum.photos/seed/${seed}-2/1200/800`,
-      `https://picsum.photos/seed/${seed}-3/1200/800`,
-      `https://picsum.photos/seed/${seed}-4/1200/800`,
-      `https://picsum.photos/seed/${seed}-5/1200/800`,
+      `https://picsum.photos/seed/${seed}-2/1600/1000`,
+      `https://picsum.photos/seed/${seed}-3/1600/1000`,
+      `https://picsum.photos/seed/${seed}-4/1600/1000`,
+      `https://picsum.photos/seed/${seed}-5/1600/1000`,
     ];
   }, [offer]);
+
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   // Obserwacja sekcji dla subnava
   useEffect(() => {
@@ -347,7 +350,14 @@ export default function OfferPage() {
           <button className="gallery-btn left" onClick={() => scrollByStep(-1)}>‹</button>
           <div className="gallery-track" ref={trackRef}>
             {gallery.map((src, i) => (
-              <img key={i} src={src} alt={`${offer.title} ${i + 1}`} className="gallery-img" />
+              <img
+                key={i}
+                src={src}
+                alt={`${offer.title} ${i + 1}`}
+                className="gallery-img"
+                style={{ cursor: 'zoom-in' }}
+                onClick={() => { setLightboxIndex(i); setLightboxOpen(true); }}
+              />
             ))}
           </div>
           <button className="gallery-btn right" onClick={() => scrollByStep(1)}>›</button>
@@ -424,8 +434,6 @@ export default function OfferPage() {
                       line.trim() ? <p key={i}>{line}</p> : <br key={i} />
                     )}
                   </div>
-
-                  <p>{offer.description || "Opis w przygotowaniu."}</p>
                 </section>
 
                 <section className="offer-section" id="amenities">
@@ -527,9 +535,6 @@ export default function OfferPage() {
                           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
                             <span style={{ fontWeight: 600 }}>{reviewLabel(reviewsScore10)}</span>
                             <span className="muted" style={{ fontSize: 12 }}>{reviewsCount} opinii</span>
-                          </div>
-                          <div aria-label={`Średnia ${avg.toFixed(1)} na 5`} style={{ display: 'flex', gap: 4 }}>
-                            {Array.from({ length: Math.max(1, Math.min(5, Math.round(avg))) }).map((_, i) => <span key={i}>⭐</span>)}
                           </div>
                         </div>
                       ) : (
@@ -835,6 +840,146 @@ export default function OfferPage() {
           setShowDepartureModal(false);
         }}
       />
+
+      {lightboxOpen && gallery.length > 0 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.8)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 2000,
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setLightboxOpen(false); }}
+            style={{
+              position: 'absolute',
+              top: 20,
+              right: 24,
+              background: 'transparent',
+              border: 'none',
+              color: '#fff',
+              fontSize: 32,
+              cursor: 'pointer',
+            }}
+          >
+            ×
+          </button>
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((i) => (i - 1 + gallery.length) % gallery.length);
+                }}
+                style={{
+                  position: 'absolute',
+                  left: 20,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'rgba(0,0,0,0.6)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '999px',
+                  width: 44,
+                  height: 44,
+                  fontSize: 28,
+                  cursor: 'pointer',
+                }}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((i) => (i + 1) % gallery.length);
+                }}
+                style={{
+                  position: 'absolute',
+                  right: 20,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'rgba(0,0,0,0.6)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '999px',
+                  width: 44,
+                  height: 44,
+                  fontSize: 28,
+                  cursor: 'pointer',
+                }}
+              >
+                ›
+              </button>
+            </>
+          )}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, maxWidth: '92vw' }}
+          >
+            <img
+              src={gallery[lightboxIndex]}
+              alt={offer.title}
+              style={{
+                maxWidth: '90vw',
+                maxHeight: '80vh',
+                objectFit: 'contain',
+                boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+                borderRadius: 8,
+              }}
+            />
+            {gallery.length > 1 && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 8,
+                  marginTop: 4,
+                  overflowX: 'auto',
+                  padding: '4px 6px',
+                  maxWidth: '90vw',
+                }}
+              >
+                {gallery.map((src, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setLightboxIndex(idx)}
+                    style={{
+                      border: idx === lightboxIndex ? '2px solid #fff' : '2px solid transparent',
+                      padding: 0,
+                      borderRadius: 6,
+                      background: 'transparent',
+                      cursor: 'pointer',
+                      flex: '0 0 auto',
+                    }}
+                  >
+                    <img
+                      src={src}
+                      alt={`${offer.title} miniatura ${idx + 1}`}
+                      style={{
+                        width: 80,
+                        height: 60,
+                        objectFit: 'cover',
+                        borderRadius: 4,
+                        display: 'block',
+                      }}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -864,7 +1009,41 @@ function DeparturesModal({ open, onClose, departures = [], loading, onSelect }) 
                     <div style={{ fontWeight: 700 }}>
                       {formatDate(d.departure_date)}{d.return_date ? ` – ${formatDate(d.return_date)}` : ''}
                     </div>
-                    <div className="muted" style={{ fontSize: 12 }}>Wylot: {d.origin_city} · {d.transport} · {boardLabel(d.board)}</div>
+                    <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                      {(() => {
+                        const from = d.departure_date;
+                        const to = d.return_date;
+                        let nightsText = '';
+                        if (from && to) {
+                          const n = (() => {
+                            try {
+                              const a = new Date(from);
+                              const b = new Date(to);
+                              const diff = b - a;
+                              return diff > 0 ? Math.round(diff / (1000 * 60 * 60 * 24)) : 0;
+                            } catch {
+                              return 0;
+                            }
+                          })();
+                          if (n > 0) {
+                            const lastTwo = n % 100;
+                            const last = n % 10;
+                            const word = (lastTwo >= 12 && lastTwo <= 14)
+                              ? 'nocy'
+                              : (last === 1 ? 'noc' : (last >= 2 && last <= 4 ? 'noce' : 'nocy'));
+                            nightsText = `${n} ${word}`;
+                          }
+                        }
+                        const total = Number(d.seats_total ?? 0);
+                        const sold = Number(d.seats_sold ?? 0);
+                        const left = total > 0 ? Math.max(0, total - sold) : null;
+                        const seatsText = left != null ? `Liczba dostępnych miejsc: ${left}` : '';
+                        const base = `Wylot: ${d.origin_city} · ${d.transport} · ${boardLabel(d.board)}`;
+                        const nightsPart = nightsText ? ` · ${nightsText}` : '';
+                        const seatsPart = seatsText ? ` (${seatsText})` : '';
+                        return `${base}${nightsPart}${seatsPart}`;
+                      })()}
+                    </div>
                   </div>
                   <div style={{ minWidth: 120, textAlign: 'right', fontWeight: 700 }}>
                     {Number(d.price).toLocaleString('pl-PL')} zł

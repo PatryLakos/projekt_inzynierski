@@ -4,6 +4,7 @@ export default function CheckoutSuccessPage() {
   const nav = useNavigate();
   const { state } = useLocation();
   const offer = state?.offer;
+  const booking = state?.booking; // NEW
 
   // jeśli ktoś wejdzie tu "z palca" bez stanu – odsyłamy na główną
   if (!offer) {
@@ -19,6 +20,7 @@ export default function CheckoutSuccessPage() {
       <h1 style={{ marginBottom: 8 }}>Rezerwacja potwierdzona! 🎉</h1>
       <p style={{ color: "var(--muted)", marginBottom: 24 }}>
         Twoja rezerwacja została pomyślnie złożona.
+        {booking?.id && <> Numer rezerwacji: <strong>{booking.id}</strong></>}
       </p>
 
       <div

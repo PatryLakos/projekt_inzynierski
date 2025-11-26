@@ -65,6 +65,9 @@ export default function Navbar() {
               <>
                 <NavLink to="/" end>Strona główna</NavLink>
                 <NavLink to="/search">Wyszukaj</NavLink>
+                {user && (
+                  <NavLink to="/favorites">Ulubione oferty</NavLink>
+                )}
               </>
             )}
           </nav>
@@ -115,21 +118,21 @@ export default function Navbar() {
                     role="menuitem"
                     type="button"
                     className="dropdown-item"
-                    onClick={() => { setMenuOpen(false); nav('/favorites'); }}
-                    style={itemStyle}
-                  >
-                    Ulubione oferty
-                  </button>
-                  <button
-                    role="menuitem"
-                    type="button"
-                    className="dropdown-item"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => { setMenuOpen(false); nav('/my-bookings'); }}
                     style={itemStyle}
                   >
                     Moje rezerwacje
                   </button>
                   <div style={{ height: 1, background: "var(--border)", margin: "6px 0" }} />
+                  <button
+                    role="menuitem"
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => { setMenuOpen(false); nav('/my-bookings'); }}
+                    style={{ ...itemStyle, color: "crimson", fontWeight: 600 }}
+                  >
+                    Pomoc i FAQ
+                  </button>
                   <button
                     role="menuitem"
                     type="button"

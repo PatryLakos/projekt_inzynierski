@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useBooking } from "../features/search/booking/BookingContext";
@@ -41,36 +41,30 @@ const FormSchema = z.object({
 
 export default function CheckoutPage() {
   const nav = useNavigate();
-  const { selectedOffer, travellers, setTravellers, clear } = useBooking();
+  const { selectedOffer, clear } = useBooking(); // removed travellers
 
   const [step, setStep] = useState(1);
+  const [bookingError, setBookingError] = useState(""); // NEW
+  const requiredTravellers = Number(selectedOffer?.guests) > 0 ? Number(selectedOffer.guests) : 1; // NEW
+  const [currentTravellerIndex, setCurrentTravellerIndex] = useState(0); // NEW
 
-useEffect(() => {
-  // Jeśli oferta nie istnieje, ale jesteśmy już w kroku 3 (płatność) → OK
-  if (!selectedOffer && step === 3) return;
+  useEffect(() => {
+    // Jeśli oferta nie istnieje, ale jesteśmy już w kroku 3 (płatność) → OK
+    if (!selectedOffer && step === 3) return;
 
-  // Normalny redirect tylko w krokach 1 i 2
-  if (!selectedOffer && step !== 3) {
-    nav("/", { replace: true });
-  }
-}, [selectedOffer, step, nav]);
-
-
+    // Normalny redirect tylko w krokach 1 i 2
+    if (!selectedOffer && step !== 3) {
+      nav("/", { replace: true });
+    }
+  }, [selectedOffer, step, nav]);
 
   const form = useForm({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-      travellers: travellers.length
-        ? travellers
-        : [
-            {
-              firstName: "",
-              lastName: "",
-              email: "",
-              emailRepeat: "",
-              phone: "",
-            },
-          ],
+      travellers: Array.from(
+        { length: requiredTravellers },
+        () => ({ firstName: "", lastName: "", email: "", emailRepeat: "", phone: "" })
+      ), // NEW: stała liczba rekordów
       address: {
         street: "",
         zip: "",
@@ -81,74 +75,138 @@ useEffect(() => {
       accept: false,
     },
   });
+  // REMOVED useFieldArray (append, remove) – not needed in sequential mode
+  const travellersFields = form.watch('travellers'); // NEW
 
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "travellers",
-  });
+  const handleNextAddress = async () => {
+    const ok = await form.trigger("address");
+    if (!ok) return;
 
-   const handleNextAddress = async () => {
-  const ok = await form.trigger("address");
-  if (!ok) return;
+    if (!form.getValues("accept")) {
+      form.setError("accept", { message: "Musisz zaakceptować regulamin" });
+      return;
+    }
 
-  if (!form.getValues("accept")) {
-    form.setError("accept", { message: "Musisz zaakceptować regulamin" });
-    return;
-  }
-
-  setStep(3);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
-
-    // KROK 1 -> KROK 2 (podróżni -> adres)
-const handleNext = async () => {
-  const ok = await form.trigger("travellers");
-  if (!ok) return;
-
-  setStep(2);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
-
-const handleConfirmBooking = async () => {
-  // **NIE WALIDUJEMY JUŻ CAŁEGO FORMULARZA**
-  // bo to powoduje cofanie do kroku 1
-
-  const data = form.getValues();  
-
-  const payload = {
-    offer_id: selectedOffer.offer_id,
-    start_date: selectedOffer.dateFrom,
-    end_date: selectedOffer.dateTo,
-    guests: selectedOffer.guests || data.travellers.length || 1,
-    departure_id: selectedOffer.departureId || null,
-    board: selectedOffer.board || null,
-    transport: selectedOffer.transport || null,
-    departure_city: selectedOffer.city || null,
+    setStep(3);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // próbujemy zapisać, ale ignorujemy błędy
-  try {
-    await createBooking(payload).catch(() => {});
-  } catch {}
+  // KROK 1 -> KROK 2 (podróżni -> adres)
+  const handleNext = async () => {
+    setBookingError("");
+    const ok = await form.trigger("travellers");
+    if (!ok) return;
+    const filled = form.getValues("travellers")?.length || 0;
+    if (filled !== requiredTravellers) {
+      setBookingError(`Musisz uzupełnić dane ${requiredTravellers} podróżnych.`);
+      return;
+    }
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-  // w KAŻDYM przypadki kierujemy na /success
-  clear();
-  nav("/checkout/success", {
-    replace: true,
-    state: { offer: selectedOffer },
-  });
-};
+  // NOWA funkcja: walidacja pojedynczego podróżnego i przejście do następnego
+  const handleNextTraveller = async () => {
+    setBookingError("");
+    const i = currentTravellerIndex;
+    const fieldsToCheck = [
+      `travellers.${i}.firstName`,
+      `travellers.${i}.lastName`,
+      `travellers.${i}.email`,
+      `travellers.${i}.emailRepeat`,
+      `travellers.${i}.phone`,
+    ];
+    const ok = await form.trigger(fieldsToCheck);
+    if (!ok) return;
+    if (i < requiredTravellers - 1) {
+      setCurrentTravellerIndex(i + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
+  const handleConfirmBooking = async () => {
+    setBookingError("");
+    const data = form.getValues();
 
+    const travellersData = (data.travellers || []).map(t => ({
+      first_name: t.firstName.trim(),
+      last_name: t.lastName.trim(),
+      email: t.email.trim(),
+      phone: t.phone.trim()
+    }));
 
+    // NEW: broaden departure id fallback chain
+    const departureId =
+      selectedOffer.departureId ||
+      selectedOffer.departure_id ||
+      selectedOffer.default_departure_id ||
+      selectedOffer.departure?.id ||
+      null;
 
+    // NEW: board normalization (map verbose to code)
+    const normalizeBoard = (val) => {
+      if (!val) return null;
+      const map = {
+        "All inclusive": "AI",
+        "Ultra all inclusive": "UAI",
+        "Half board": "HB",
+        "Full board": "FB",
+        "Bed & breakfast": "BB",
+        "Bed & Breakfast": "BB"
+      };
+      const code = map[val] || val;
+      return String(code).toUpperCase();
+    };
 
+    const payload = {
+      offer_id: selectedOffer.offer_id || selectedOffer.id,
+      start_date: selectedOffer.dateFrom,
+      end_date: selectedOffer.dateTo,
+      guests: selectedOffer.guests || travellersData.length || 1,
+      departure_id: departureId,
+      board: normalizeBoard(selectedOffer.board),
+      transport: selectedOffer.transport || null,
+      departure_city: selectedOffer.city || null,
+      travellers: travellersData,
+      // NEW: billing address mapped to backend keys
+      billing_address: {
+        street: data.address?.street?.trim() || "",
+        postal_code: data.address?.zip?.trim() || "",
+        city: data.address?.city?.trim() || "",
+        country: data.address?.country?.trim() || "",
+        notes: data.address?.notes?.trim() || null
+      }
+    };
 
+    if (!payload.departure_id) {
+      setBookingError("Brak wybranego terminu / wylotu (departure_id). Wróć i wybierz termin.");
+      return;
+    }
+
+    console.debug('[CREATE BOOKING PAYLOAD]', payload); // NEW
+
+    try {
+      const booking = await createBooking(payload);
+      clear();
+      nav("/checkout/success", {
+        replace: true,
+        state: { offer: selectedOffer, booking }
+      });
+    } catch (e) {
+      console.error("Booking failed:", e);
+      const raw = e?.response?.data?.message || e?.message || "";
+      if (raw === 'offer not available for given departure') {
+        setBookingError("Ten termin jest już zajęty według starej logiki. Odśwież stronę lub wybierz inny termin. Upewnij się, że backend został zrestartowany.");
+      } else {
+        setBookingError(
+          raw ||
+          "Nie udało się utworzyć rezerwacji. Spróbuj ponownie."
+        );
+      }
+    }
+  };
 
   if (!selectedOffer) return null;
-
 
   return (
     <section
@@ -182,13 +240,12 @@ const handleConfirmBooking = async () => {
           active={step >= 2}
           current={step === 2}
         />
-        <StepBubble 
-        index={3}
-         label="Płatność" 
-         active={step >= 3} 
-         current={step === 3} 
-         />
-
+        <StepBubble
+          index={3}
+          label="Płatność"
+          active={step >= 3}
+          current={step === 3}
+        />
       </div>
 
       <h1>Rezerwacja: {selectedOffer.title}</h1>
@@ -202,132 +259,246 @@ const handleConfirmBooking = async () => {
       >
         {/* FORMULARZ */}
         <form noValidate style={{ display: "grid", gap: 18 }}>
-
           {/* KROK 1: DANE PODRÓŻNYCH */}
           {step === 1 && (
             <>
               <h3 style={{ color: "var(--text-primary)" }}>Dane podróżnych</h3>
+              <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--muted)" }}>
+                Wymagana liczba podróżnych: <strong>{requiredTravellers}</strong>
+              </p>
 
-              {fields.map((f, idx) => (
-                <div
-                  key={f.id}
-                  style={{
-                    borderRadius: 12,
-                    padding: 16,
-                    background: "var(--surface)",
-                    border: "1px solid var(--border)",
-                    display: "grid",
-                    gap: 14,
-                  }}
-                >
-                  <div style={{ display: "grid", gap: 4 }}>
-                    <label>Imię</label>
-                    <input
-                      className="input"
-                      {...form.register(`travellers.${idx}.firstName`)}
-                    />
-                    <Error form={form} path={`travellers.${idx}.firstName`} />
-                  </div>
+              {/* Renderujemy tylko aktualnego podróżnego */}
+              {travellersFields.slice(currentTravellerIndex, currentTravellerIndex + 1).map((f, idxLocal) => {
+                const idx = currentTravellerIndex;
+                return (
+                  <div
+                    key={idx} // changed key from f.id to idx
+                    style={{
+                      borderRadius: 12,
+                      padding: 16,
+                      background: "var(--surface)",
+                      border: "1px solid var(--border)",
+                      display: "grid",
+                      gap: 14,
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                      Podróżny {idx + 1} z {requiredTravellers}
+                    </div>
 
-                  <div style={{ display: "grid", gap: 4 }}>
-                    <label>Nazwisko</label>
-                    <input
-                      className="input"
-                      {...form.register(`travellers.${idx}.lastName`)}
-                    />
-                    <Error form={form} path={`travellers.${idx}.lastName`} />
-                  </div>
-
-                  <div style={{ display: "grid", gap: 4 }}>
-                    <label>Email</label>
-                    <input
-                      className="input"
-                      type="email"
-                      {...form.register(`travellers.${idx}.email`)}
-                    />
-                    <Error form={form} path={`travellers.${idx}.email`} />
-                  </div>
-
-                  <div style={{ display: "grid", gap: 4 }}>
-                    <label>Powtórz email</label>
-                    <input
-                      className="input"
-                      type="email"
-                      {...form.register(`travellers.${idx}.emailRepeat`)}
-                    />
-                    <Error form={form} path={`travellers.${idx}.emailRepeat`} />
-                  </div>
-
-                  <div style={{ display: "grid", gap: 4 }}>
-                    <label>Telefon</label>
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <span
-                        style={{
-                          padding: "10px 12px",
-                          border: "1px solid var(--border)",
-                          borderRadius: 8,
-                          background: "var(--surface)",
-                          fontSize: 14,
-                        }}
-                      >
-                        +48
-                      </span>
+                    <div style={{ display: "grid", gap: 4 }}>
+                      <label>Imię</label>
                       <input
                         className="input"
-                        type="tel"
-                        style={{ flex: 1 }}
-                        {...form.register(`travellers.${idx}.phone`)}
+                        {...form.register(`travellers.${idx}.firstName`)}
                       />
+                      <Error form={form} path={`travellers.${idx}.firstName`} />
                     </div>
-                    <Error form={form} path={`travellers.${idx}.phone`} />
-                  </div>
 
-                  {fields.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => remove(idx)}
-                      className="button ghost"
-                      style={{
-                        fontSize: 13,
-                        padding: "4px 10px",
-                        justifySelf: "flex-start",
-                      }}
-                    >
-                      Usuń podróżnego
-                    </button>
-                  )}
-                </div>
-              ))}
+                    <div style={{ display: "grid", gap: 4 }}>
+                      <label>Nazwisko</label>
+                      <input
+                        className="input"
+                        {...form.register(`travellers.${idx}.lastName`)}
+                      />
+                      <Error form={form} path={`travellers.${idx}.lastName`} />
+                    </div>
+
+                    <div style={{ display: "grid", gap: 4 }}>
+                      <label>Email</label>
+                      <input
+                        className="input"
+                        type="email"
+                        {...form.register(`travellers.${idx}.email`)}
+                      />
+                      <Error form={form} path={`travellers.${idx}.email`} />
+                    </div>
+
+                    <div style={{ display: "grid", gap: 4 }}>
+                      <label>Powtórz email</label>
+                      <input
+                        className="input"
+                        type="email"
+                        {...form.register(`travellers.${idx}.emailRepeat`)}
+                      />
+                      <Error form={form} path={`travellers.${idx}.emailRepeat`} />
+                    </div>
+
+                    <div style={{ display: "grid", gap: 4 }}>
+                      <label>Telefon</label>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <span
+                          style={{
+                            padding: "10px 12px",
+                            border: "1px solid var(--border)",
+                            borderRadius: 8,
+                            background: "var(--surface)",
+                            fontSize: 14,
+                          }}
+                        >
+                          +48
+                        </span>
+                        <input
+                          className="input"
+                          type="tel"
+                          style={{ flex: 1 }}
+                          {...form.register(`travellers.${idx}.phone`)}
+                        />
+                      </div>
+                      <Error form={form} path={`travellers.${idx}.phone`} />
+                    </div>
+                  </div>
+                );
+              })}
 
               <div
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  marginTop: 12,
+                  gap: 12,
+                }}
+              >
+                {/* Przyciski nawigacji podróżnych */}
+                <div style={{ display: "flex", gap: 8 }}>
+                  {currentTravellerIndex > 0 && (
+                    <button
+                      type="button"
+                      className="button ghost"
+                      onClick={() => setCurrentTravellerIndex((i) => i - 1)}
+                      style={{ padding: "8px 14px" }}
+                    >
+                      Poprzedni
+                    </button>
+                  )}
+                </div>
+
+                {/* Główny przycisk – albo kolejny podróżny albo przejście dalej */}
+                {currentTravellerIndex < requiredTravellers - 1 ? (
+                  <button
+                    type="button"
+                    className="button"
+                    style={{ padding: "10px 22px" }}
+                    onClick={handleNextTraveller}
+                  >
+                    Następny podróżny
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="button"
+                    style={{ padding: "10px 22px" }}
+                    onClick={handleNext}
+                  >
+                    Dalej
+                  </button>
+                )}
+              </div>
+
+              {bookingError && (
+                <p style={{ color: "crimson", fontSize: 13, margin: "8px 0 0" }}>
+                  {bookingError}
+                </p>
+              )}
+            </>
+          )}
+
+          {/* KROK 2: DANE ADRESOWE + POTWIERDZENIE */}
+          {step === 2 && (
+            <>
+              <h3 style={{ color: "var(--text-primary)" }}>Dane adresowe</h3>
+
+              <div
+                style={{
+                  borderRadius: 12,
+                  padding: 16,
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  display: "grid",
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: "grid", gap: 4 }}>
+                  <label>Ulica i numer</label>
+                  <input className="input" {...form.register("address.street")} />
+                  <Error form={form} path="address.street" />
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: "grid", gap: 4 }}>
+                    <label>Kod pocztowy</label>
+                    <input
+                      className="input"
+                      placeholder="00-000"
+                      {...form.register("address.zip")}
+                    />
+                    <Error form={form} path="address.zip" />
+                  </div>
+
+                  <div style={{ display: "grid", gap: 4 }}>
+                    <label>Miasto</label>
+                    <input className="input" {...form.register("address.city")} />
+                    <Error form={form} path="address.city" />
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gap: 4 }}>
+                  <label>Kraj</label>
+                  <input className="input" {...form.register("address.country")} />
+                  <Error form={form} path="address.country" />
+                </div>
+
+                <div style={{ display: "grid", gap: 4 }}>
+                  <label>Uwagi do rezerwacji (opcjonalne)</label>
+                  <textarea
+                    rows={3}
+                    className="input"
+                    style={{ resize: "vertical" }}
+                    {...form.register("address.notes")}
+                  />
+                </div>
+              </div>
+
+              <label
+                style={{
+                  display: "flex",
+                  gap: 8,
+                  alignItems: "center",
                   marginTop: 8,
+                }}
+              >
+                <input type="checkbox" {...form.register("accept")} />
+                Akceptuję regulamin i warunki rezerwacji
+              </label>
+              <Error form={form} path="accept" />
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginTop: 12,
+                  gap: 12,
                 }}
               >
                 <button
                   type="button"
-                  onClick={() =>
-                    append({
-                      firstName: "",
-                      lastName: "",
-                      email: "",
-                      emailRepeat: "",
-                      phone: "",
-                    })
-                  }
                   className="button ghost"
+                  onClick={() => setStep(1)}
                 >
-                  + Dodaj podróżnego
+                  Wróć
                 </button>
 
                 <button
                   type="button"
                   className="button"
-                  style={{ padding: "10px 22px" }}
-                  onClick={handleNext}
+                  onClick={handleNextAddress}
                 >
                   Dalej
                 </button>
@@ -335,126 +506,20 @@ const handleConfirmBooking = async () => {
             </>
           )}
 
-         
-
-
-
-
-         {/* KROK 2: DANE ADRESOWE + POTWIERDZENIE */}
-{step === 2 && (
-  <>
-    <h3 style={{ color: "var(--text-primary)" }}>Dane adresowe</h3>
-
-    <div
-      style={{
-        borderRadius: 12,
-        padding: 16,
-        background: "var(--surface)",
-        border: "1px solid var(--border)",
-        display: "grid",
-        gap: 10,
-      }}
-    >
-      <div style={{ display: "grid", gap: 4 }}>
-        <label>Ulica i numer</label>
-        <input className="input" {...form.register("address.street")} />
-        <Error form={form} path="address.street" />
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "grid", gap: 4 }}>
-          <label>Kod pocztowy</label>
-          <input
-            className="input"
-            placeholder="00-000"
-            {...form.register("address.zip")}
-          />
-          <Error form={form} path="address.zip" />
-        </div>
-
-        <div style={{ display: "grid", gap: 4 }}>
-          <label>Miasto</label>
-          <input className="input" {...form.register("address.city")} />
-          <Error form={form} path="address.city" />
-        </div>
-      </div>
-
-      <div style={{ display: "grid", gap: 4 }}>
-        <label>Kraj</label>
-        <input className="input" {...form.register("address.country")} />
-        <Error form={form} path="address.country" />
-      </div>
-
-      <div style={{ display: "grid", gap: 4 }}>
-        <label>Uwagi do rezerwacji (opcjonalne)</label>
-        <textarea
-          rows={3}
-          className="input"
-          style={{ resize: "vertical" }}
-          {...form.register("address.notes")}
-        />
-      </div>
-    </div>
-
-    <label
-      style={{
-        display: "flex",
-        gap: 8,
-        alignItems: "center",
-        marginTop: 8,
-      }}
-    >
-      <input type="checkbox" {...form.register("accept")} />
-      Akceptuję regulamin i warunki rezerwacji
-    </label>
-    <Error form={form} path="accept" />
-
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        marginTop: 12,
-        gap: 12,
-      }}
-    >
-  <button
-  type="button"
-  className="button ghost"
-  onClick={() => setStep(1)}
->
-  Wróć
-</button>
-
-
-    <button
-  type="button"
-  className="button"
-  onClick={handleNextAddress}
->
-  Dalej
-</button>
-
-
-
-    </div>
-  </>
-)}
-
-  {step === 3 && (
-  <PaymentStep
-    total={selectedOffer.total || selectedOffer.price}
-    currency="zł"
-    onConfirm={handleConfirmBooking}
-  />
-)}
-
-
+          {step === 3 && (
+            <>
+              <PaymentStep
+                total={selectedOffer.total || selectedOffer.price}
+                currency="zł"
+                onConfirm={handleConfirmBooking}
+              />
+              {bookingError && (
+                <p style={{ color: "crimson", fontSize: 13, margin: "8px 0 0" }}>
+                  {bookingError}
+                </p>
+              )}
+            </>
+          )}
         </form>
 
         {/* PANEL PODSUMOWANIA OFERTY */}
@@ -537,7 +602,6 @@ const handleConfirmBooking = async () => {
     </section>
   );
 }
-
 
 function Error({ form, path }) {
   const err = form.formState.errors;

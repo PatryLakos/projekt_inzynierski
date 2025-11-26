@@ -67,7 +67,7 @@ body {
 
 /* ========== LAYOUT ========== */
 .container { width: min(var(--container-max), 96%); margin-inline: auto; }
-.main { min-height: 72vh; padding: 28px 0 40px; }
+.main { min-height: 72vh; padding: 92px 0 40px; }
 .section { margin-top: 72px; }   /* jednolity odstęp sekcji */
 .section-gap-lg { margin-top: 84px; }
 .section-narrow { max-width: 1150px; margin-inline: auto; }
@@ -85,7 +85,7 @@ body {
 }
 
 /* ========== NAVBAR ========== */
-.navbar { position: sticky; top: 0; z-index: 10; background: var(--navbar-bg); backdrop-filter: blur(10px); border-bottom:1px solid var(--navbar-border); }
+.navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background: var(--navbar-bg); backdrop-filter: blur(10px); border-bottom:1px solid var(--navbar-border); }
 .navbar-inner { height: 64px; display:flex; align-items:center; gap:20px; }
 .brand { font-weight: 800; color: var(--navbar-fg); text-decoration: none; letter-spacing: .2px; }
 .nav a { color: color-mix(in srgb, var(--navbar-fg) 85%, transparent); text-decoration:none; font-weight:600; }
@@ -130,29 +130,114 @@ body {
 @media (max-width: 1100px){ .results-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px){ .results-grid { grid-template-columns: 1fr; } }
 
+/* Search results header */
+.search-results { padding: 24px 0 40px; }
+.search-header { display:flex; justify-content: space-between; align-items:flex-end; gap:16px; }
+.search-count { color: var(--muted); font-size: 14px; }
+.search-sort { display:flex; align-items:center; gap:8px; }
+
+/* Nowy layout: filtry po lewej, lista po prawej */
+.search-layout {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 24px;
+  align-items: flex-start;
+  margin-top: 24px;
+}
+
+.search-filters { min-width: 0; }
+
+.search-filters-active {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.search-filters-active li {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.search-results-list { min-width: 0; }
+
+.offers-list-column {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1.1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.offers-list-column .offer-card {
+  width: 100%;
+  height: 260px; /* niższa stała wysokość w siatce */
+}
+
+@media (max-width: 1200px) {
+  .offers-list-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .offers-list-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .search-layout { grid-template-columns: minmax(0, 1fr); }
+  .search-filters { order: -1; }
+}
+
 .offer-card {
-  display: grid; grid-template-columns: 220px 1fr; gap: 14px;
+  display: grid; grid-template-columns: 140px 1fr; gap: 14px;
   align-items: stretch;
   border: 1px solid var(--border); background: var(--surface);
   border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;
   transition: transform .15s ease, box-shadow .15s ease;
-  min-height: 220px;
+  height: 260px; /* niższa stała wysokość dla wszystkich kafelków */
+  position: relative;
 }
 .offer-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(2,6,23,.16); }
 .offer-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
 .offer-thumb-wrap { position: relative; height: 100%; }
 .offer-rating { position: absolute; right: 10px; top: 10px; background: color-mix(in srgb, #facc15 35%, var(--surface)); border: 1px solid var(--border); padding: 4px 8px; border-radius: 999px; font-weight: 700; }
-.offer-body { padding: 12px 14px 12px 0; display: flex; flex-direction: column; gap: 6px; }
-.offer-title { margin: 0; font-size: 18px; font-weight: 700; }
-.offer-sub   { margin: 0; color: var(--muted); font-size: 13px; }
+.offer-body { padding: 12px 14px 12px 0; display: flex; flex-direction: column; gap: 6px; position: relative; height: 100%; }
+.offer-body .price-row { position: absolute; left: 0; right: 14px; bottom: 12px; }
+.offer-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.offer-sub   {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow: hidden;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
 .offer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .offer-price { font-weight: 800; font-size: 17px; }
 .offer-badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
-.offer-actions { display: flex; justify-content: flex-end; margin-top: auto; }
-.offer-actions .button { padding: 6px 10px; }
+/* .offer-actions removed: whole card is clickable */
 
 /* Larger card variant for home Popularne oferty */
-.offer-card-lg { grid-template-columns: 160px 1fr; min-height: 230px; }
+.offer-card-lg { grid-template-columns: 160px 1fr; min-height: 280px; }
 .offer-card-lg .offer-thumb { height: 100%; object-fit: cover; }
 .offer-card-lg .offer-title { font-size: 19px; }
 .offer-card-lg .date-row .offer-badge { background: color-mix(in srgb, var(--surface) 96%, var(--primary) 4%); }
@@ -160,12 +245,13 @@ body {
 @media (max-width: 760px){
   .offer-card { grid-template-columns: 1fr; }
   .offer-thumb { height: 160px; }
-  .offer-body { padding: 12px 14px; }
+  .offer-body { padding: 12px 14px 56px; }
 }
 
 /* ========== DESTINATION GRID (HOME) ========== */
 .destination-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
-.destination-card { position: relative; border-radius: 16px; overflow: hidden; background-size: cover; background-position: center; height: 200px; transition: transform .3s ease, box-shadow .3s ease; cursor: pointer; }
+.destination-card { position: relative; border-radius: 16px; overflow: hidden; background-size: cover; background-position: center; height: 200px; transition: transform .3s ease, box-shadow .3s ease; cursor: pointer; border: none; outline: none; }
+.destination-card:focus-visible { outline: 2px solid var(--ring); }
 .destination-card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,.3); }
 .destination-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent 60%); }
 .destination-name { position: absolute; bottom: 14px; left: 18px; color: #fff; font-weight: 600; font-size: 1.1rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
@@ -203,7 +289,7 @@ body {
   text-decoration: none; font-weight: 600;
 }
 .offer-subnav a.active{ background: var(--navbar-fg); color: var(--navbar-bg); border-color: transparent; }
-.offer-anchor { scroll-margin-top: 92px; }
+.offer-anchor { scroll-margin-top: 110px; }
 
 /* ========== OFFER PAGE: GALLERY (pełna szerokość) ========== */
 .gallery-full { position: relative; width: 100%; overflow: hidden; border-radius: 14px; margin-bottom: 24px; }
@@ -302,7 +388,6 @@ body {
 .offer-description p { margin-bottom: 1rem; line-height: 1.6; text-align: justify; }
 
 /* „Poza boxem” – delikatne tło */
-.plain { margin-top: 4px; }
 .plain .plain-block { padding: 14px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 60%, transparent); border: 1px dashed var(--border); }
 
 /* „Co ciekawego?” */
@@ -329,7 +414,7 @@ body {
 
 /* Mapa */
 .map-root { width: 100%; height: clamp(260px, 42vh, 460px); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
-.map-canvas { width: 100%; height: 100%; }
+.map-canvas { width: 100%; height: 100%; position: relative; z-index: 0; }
 
 /* Skeletony */
 .skeleton-hero, .skeleton-card, .skeleton-aside {
@@ -367,7 +452,7 @@ body {
 .carousel-track::-webkit-scrollbar { height:6px; }
 .carousel-track::-webkit-scrollbar-track { background: transparent; }
 .carousel-track::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--primary) 40%, transparent); border-radius: 4px; }
-.carousel-item { flex:0 0 300px; }
+.carousel-item { flex:0 0 360px; }
 @media (max-width: 760px){ .carousel-item { flex:0 0 85%; } }
 /* Strzałki karuzeli (tylko w obrębie karuzeli) */
 .carousel-shell .carousel-btn { position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; border:none; background:var(--navbar-fg); color:var(--navbar-bg); font-size:26px; cursor:pointer; box-shadow: var(--shadow); display:grid; place-items:center; transition: background .2s, opacity .2s; }
@@ -380,10 +465,10 @@ body {
 /* Wariant szerzszy i niższy kart w karuzeli popularnych ofert */
 .popular-carousel .carousel-item { flex:0 0 340px; }
 @media (max-width: 760px){ .popular-carousel .carousel-item { flex:0 0 92%; } }
-.offer-card-carousel { grid-template-columns: 160px 1fr; min-height:190px; }
+.offer-card-carousel { grid-template-columns: 140px 1fr; height: 260px; }
 @media (max-width: 760px){ .offer-card-carousel { grid-template-columns: 1fr; min-height: 0; } }
 /* Obrazek w wersji karuzelowej (niższy profil) */
-.offer-card-carousel .offer-thumb-wrap { min-height:190px; }
+.offer-card-carousel .offer-thumb-wrap { height: 100%; }
 @media (max-width: 760px){ .offer-card-carousel .offer-thumb-wrap { min-height:160px; } }
 
 /* 1 kolumna: telefon / małe tablety */

@@ -20,7 +20,7 @@ export default function AdminOffers() {
     lat: '',
     lon: '',
     description: '',
-    amenitiesText: '', // CSV kluczy np. pool,wifi,spa
+    amenities: [], // lista kluczy udogodnień
     capacity: '1',
     active: true,
     default_departure_id: '',
@@ -34,6 +34,36 @@ export default function AdminOffers() {
   ]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const AMENITY_META = {
+    pool: { label: 'Basen' },
+    kidsPool: { label: 'Basen dla dzieci' },
+    beach: { label: 'Plaża' },
+    wifi: { label: 'Wi‑Fi' },
+    ac: { label: 'Klimatyzacja' },
+    spa: { label: 'SPA' },
+    restaurant: { label: 'Restauracja' },
+    aLaCarte: { label: 'A la carte' },
+    bar: { label: 'Bar' },
+    waterSports: { label: 'Sporty wodne' },
+    diving: { label: 'Nurkowanie' },
+    tennis: { label: 'Kort tenisowy' },
+    airportTransfer: { label: 'Transfer lotniskowy' },
+    parking: { label: 'Parking' },
+    wheelchair: { label: 'Udogodnienia dla niepełnosprawnych' },
+    nonSmoking: { label: 'Dla niepalących' },
+    coffeeTea: { label: 'Kawa i herbata' },
+    minibar: { label: 'Minibar' },
+    roomService: { label: 'Room service' },
+    laundry: { label: 'Pralnia' },
+    balcony: { label: 'Balkon' },
+    seaView: { label: 'Widok na morze' },
+    tv: { label: 'Telewizor' },
+    safe: { label: 'Sejf' },
+    hairdryer: { label: 'Suszarka do włosów' },
+  };
+
+  const AMENITY_KEYS = Object.keys(AMENITY_META);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -138,12 +168,31 @@ export default function AdminOffers() {
               <h3 className="admin-section-title">Opis i udogodnienia</h3>
               <label>Opis<textarea className="input" rows={5} value={form.description} onChange={(e)=>setForm({...form, description:e.target.value})} placeholder="Opis oferty" /></label>
               <div>
-                <label>Udogodnienia (klucze, po przecinku)</label>
-                <input className="input" value={form.amenitiesText} onChange={(e)=>setForm({...form, amenitiesText:e.target.value})} placeholder="np. pool,wifi,spa,bar" />
-                <div className="help-text">
-                  Dostępne przykłady kluczy: pool, kidsPool, beach, wifi, ac, spa, sauna, hammam, gym, parking, airportTransfer,
-                  wheelchair, nonSmoking, pets, restaurant, aLaCarte, bar, coffeeTea, minibar, roomService, laundry, waterSports,
-                  diving, tennis, balcony, seaView, tv, safe, hairdryer
+                <label>Udogodnienia</label>
+                <div className="amenities-cloud">
+                  {AMENITY_KEYS.map((key) => {
+                    const meta = AMENITY_META[key] || { label: key };
+                    const selected = Array.isArray(form.amenities) && form.amenities.includes(key);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className={selected ? 'chip active' : 'chip'}
+                        onClick={() => {
+                          setForm((prev) => {
+                            const current = Array.isArray(prev.amenities) ? prev.amenities : [];
+                            const exists = current.includes(key);
+                            const next = exists
+                              ? current.filter((k) => k !== key)
+                              : [...current, key];
+                            return { ...prev, amenities: next };
+                          });
+                        }}
+                      >
+                        {meta.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -208,10 +257,9 @@ export default function AdminOffers() {
                       .split(/\n|,/)
                       .map(s => s.trim())
                       .filter(Boolean),
-                    amenities: form.amenitiesText
-                      .split(',')
-                      .map(s => s.trim())
-                      .filter(Boolean),
+                    amenities: Array.isArray(form.amenities)
+                      ? form.amenities.filter(Boolean)
+                      : [],
                     attractions: attractions
                       .filter(a => a.title?.trim())
                       .map(a => ({ title: a.title.trim(), distance: a.distance?.trim() || null, desc: a.desc?.trim() || null })),
@@ -231,7 +279,7 @@ export default function AdminOffers() {
                   setOffers(res.data);
                   setAdding(false);
                   setEditingId(null);
-                  setForm({ title:'', location:'', rating:'4.0', image:'', imagesText:'', lat:'', lon:'', description:'', amenitiesText:'', capacity:'1', active:true, default_departure_id:'' });
+                  setForm({ title:'', location:'', rating:'4.0', image:'', imagesText:'', lat:'', lon:'', description:'', amenities:[], capacity:'1', active:true, default_departure_id:'' });
                   setEditDepartures([]);
                   setAttractions([{ title:'', distance:'', desc:'' }]);
                   setReviews([{ author:'', date:'', rating:'', text:'' }]);

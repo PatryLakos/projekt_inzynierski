@@ -6,25 +6,41 @@ const router = Router();
 
 // POST /api/bookings (authenticated)
 router.post('/', auth, async (req, res) => {
+  const pool = db();
+  const client = await pool.connect();
   try {
-    const { offer_id, guests = 1, departure_id = null, board: boardOverride = null, transport = null, departure_city = null } = req.body;
+    res.set('X-Bookings-Route-Version','v2-seats');
+    const {
+      offer_id,
+      guests: guestsRaw = 1,
+      departure_id: depIdInput = null,
+      board: boardOverride = null,
+      transport = null,
+      departure_city = null,
+      travellers = []
+    } = req.body;
     const user_id = req.user.id;
-    if (!offer_id || !user_id) return res.status(400).json({ message: 'offer_id required' });
-    if (!departure_id) return res.status(400).json({ message: 'departure_id is required' });
+    if (!offer_id || !user_id) return res.status(400).json({ message: 'offer_id required (sprawdź czy wysyłasz offer_id lub id)' });
 
-    const pool = db();
-    const { rows: offerRows } = await pool.query(
-      'SELECT id, capacity, active FROM offers WHERE id=$1',
+    await client.query('BEGIN');
+
+    const { rows: offerRows } = await client.query(
+      'SELECT id, capacity, active, default_departure_id FROM offers WHERE id=$1',
       [offer_id]
     );
-    if (!offerRows[0]) return res.status(404).json({ message: 'offer not found' });
     const offer = offerRows[0];
+    if (!offer) return res.status(404).json({ message: 'offer not found' });
     if (offer.active === false) return res.status(400).json({ message: 'offer is not active' });
 
-    const { rows: depRows } = await pool.query(
-      `SELECT id, offer_id, departure_date, return_date, price_per_person, origin_city, transport, board
+    const effectiveDepartureId = depIdInput || offer.default_departure_id;
+    if (!effectiveDepartureId) {
+      return res.status(400).json({ message: 'departure_id is required (none provided and no default_departure_id)' });
+    }
+
+    const { rows: depRows } = await client.query(
+      `SELECT id, offer_id, departure_date, return_date, price_per_person, origin_city, transport, board, seats_total, seats_sold
        FROM offer_departures WHERE id=$1 AND offer_id=$2`,
-      [departure_id, offer_id]
+      [effectiveDepartureId, offer_id]
     );
     const dep = depRows[0];
     if (!dep) return res.status(404).json({ message: 'departure not found for this offer' });
@@ -34,23 +50,27 @@ router.post('/', auth, async (req, res) => {
     if (!effStart || !effEnd) return res.status(400).json({ message: 'invalid departure dates' });
     if (new Date(effStart) > new Date(effEnd)) return res.status(400).json({ message: 'invalid dates' });
 
-    // capacity check
-    if (offer.capacity && Number(guests) > Number(offer.capacity)) {
+    const guests = Number(guestsRaw) || (Array.isArray(travellers) ? travellers.length : 1) || 1;
+
+    if (offer.capacity && guests > Number(offer.capacity)) {
       return res.status(400).json({ message: 'guests exceed offer capacity' });
     }
 
-    // availability by departure id
-    const { rows: conflict } = await pool.query(
-      `SELECT 1 FROM bookings WHERE offer_id=$1 AND departure_id=$2 AND status!='cancelled' LIMIT 1`,
-      [offer_id, departure_id]
-    );
-    if (conflict.length) return res.status(409).json({ message: 'offer not available for given departure' });
+    // seat availability (remove previous hard conflict)
+    if (dep.seats_total) {
+      const { rows: seatRows } = await client.query(
+        'SELECT COALESCE(SUM(guests),0) AS used FROM bookings WHERE offer_id=$1 AND departure_id=$2 AND status!=\'cancelled\'',
+        [offer_id, dep.id]
+      );
+      const used = Number(seatRows[0]?.used || 0);
+      if (used + guests > Number(dep.seats_total)) {
+        return res.status(409).json({ message: 'brak wolnych miejsc na wybrany termin' });
+      }
+    }
 
-    // pricing: per-person for entire trip
     const pricePerUnit = Number(dep.price_per_person) || 0;
-    const total = Number((pricePerUnit * Number(guests)).toFixed(2));
+    const total = Number((pricePerUnit * guests).toFixed(2));
 
-    // derive board from departure (override allowed but only if matches allowed set)
     const usedBoard = dep.board || boardOverride || null;
     if (usedBoard) {
       const allowed = ['BB','HB','FB','AI','UAI'];
@@ -62,15 +82,76 @@ router.post('/', auth, async (req, res) => {
     const depCity = departure_city || dep.origin_city || null;
     const depTransport = transport || dep.transport || null;
 
-    const insert = await pool.query(
+    const { rows: inserted } = await client.query(
       `INSERT INTO bookings (offer_id, user_id, start_date, end_date, guests, total_price, status, departure_id, board, transport, departure_city)
-       VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9,$10) RETURNING *`,
-      [offer_id, user_id, effStart, effEnd, guests, total, departure_id, usedBoard, depTransport, depCity]
+       VALUES ($1,$2,$3,$4,$5,$6,'confirmed',$7,$8,$9,$10) RETURNING *`,
+      [offer_id, user_id, effStart, effEnd, guests, total, dep.id, usedBoard, depTransport, depCity]
     );
-    res.status(201).json(insert.rows[0]);
+    const booking = inserted[0];
+
+    // update seats_sold
+    if (dep.seats_total) {
+      await client.query(
+        'UPDATE offer_departures SET seats_sold = COALESCE(seats_sold,0) + $1 WHERE id=$2',
+        [guests, dep.id]
+      );
+    }
+
+    const travArr = Array.isArray(travellers)
+      ? travellers.filter(t => t && t.first_name && t.last_name && t.email)
+      : [];
+    if (travArr.length) {
+      const values = [];
+      const params = [];
+      travArr.forEach((t, i) => {
+        const base = i * 5;
+        values.push(`($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`);
+        params.push(
+          booking.id,
+          String(t.first_name).trim(),
+          String(t.last_name).trim(),
+          String(t.email).trim(),
+          String(t.phone || '').trim()
+        );
+      });
+      await client.query(
+        `INSERT INTO booking_travellers (booking_id, first_name, last_name, email, phone)
+         VALUES ${values.join(',')}`,
+        params
+      );
+    }
+
+    // NEW: insert billing address if provided
+    const addrRaw = req.body.billing_address || req.body.address;
+    if (addrRaw && addrRaw.street && (addrRaw.postal_code || addrRaw.zip) && addrRaw.city && addrRaw.country) {
+      const street = String(addrRaw.street).trim();
+      const postal = String((addrRaw.postal_code ?? addrRaw.zip)).trim();
+      const city = String(addrRaw.city).trim();
+      const country = String(addrRaw.country).trim();
+      const notes = addrRaw.notes ? String(addrRaw.notes).trim() : null;
+
+      await client.query(
+        `INSERT INTO billing_addresses (booking_id, street, postal_code, city, country, notes)
+         VALUES ($1,$2,$3,$4,$5,$6)`,
+        [booking.id, street, postal, city, country, notes]
+      );
+    }
+
+    await client.query('COMMIT');
+    return res.status(201).json({
+      ...booking,
+      travellers_inserted: Array.isArray(travellers)
+        ? travellers.filter(t => t && t.first_name && t.last_name && t.email).length
+        : 0
+    });
   } catch (err) {
+    await client.query('ROLLBACK');
     console.error('POST /api/bookings error:', err);
-    res.status(500).json({ message: 'internal server error' });
+    return res.status(500).json({ message: err?.message === 'offer not available for given departure'
+      ? 'Stary kod konfliktu nadal aktywny – zrestartuj serwer backend.'
+      : 'internal server error' });
+  } finally {
+    client.release();
   }
 });
 
@@ -144,6 +225,91 @@ router.get('/mine', auth, async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to load your bookings' });
+  }
+});
+
+// GET /api/bookings/:id/details
+// - admin: może zobaczyć dowolną rezerwację
+// - zwykły użytkownik: tylko własną (po user_id)
+router.get('/:id/details', auth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ message: 'invalid id' });
+
+    const pool = db();
+
+    // core booking + offer + departure meta
+    const { rows: brows } = await pool.query(
+      `SELECT
+         b.*,
+         o.title        AS offer_title,
+         o.location     AS location,
+         o.image        AS offer_image,
+         o.images       AS images,
+         d.transport    AS transport,
+         d.origin_city  AS origin_city,
+         d.board        AS departure_board
+       FROM bookings b
+       JOIN offers o ON o.id = b.offer_id
+       LEFT JOIN offer_departures d ON d.id = b.departure_id
+       WHERE b.id = $1
+       LIMIT 1`,
+      [id]
+    );
+    const booking = brows[0];
+    if (!booking) return res.status(404).json({ message: 'booking not found' });
+
+    // authorization: admin może wszystko, user tylko swoją rezerwację
+    const user = req.user || {};
+    if (user.role !== 'admin' && booking.user_id !== user.id) {
+      return res.status(403).json({ message: 'forbidden' });
+    }
+
+    // travellers
+    const { rows: travs } = await pool.query(
+      `SELECT id, first_name, last_name, email, phone
+       FROM booking_travellers
+       WHERE booking_id = $1
+       ORDER BY id ASC`,
+      [id]
+    );
+
+    // billing address
+    const { rows: addrRows } = await pool.query(
+      `SELECT id, street, postal_code, city, country, notes
+       FROM billing_addresses
+       WHERE booking_id = $1
+       LIMIT 1`,
+      [id]
+    );
+    const billing_address = addrRows[0] || null;
+
+    // build payload (keep keys expected by frontend)
+    const payload = {
+      id: booking.id,
+      offer_id: booking.offer_id,
+      offer_title: booking.offer_title,
+      offer_image: booking.offer_image,
+      images: booking.images,
+      location: booking.location,
+      start_date: booking.start_date,
+      end_date: booking.end_date,
+      guests: booking.guests,
+      total_price: booking.total_price,
+      status: booking.status,
+      board: booking.board || booking.departure_board || null,
+      transport: booking.transport,
+      origin_city: booking.origin_city,
+      departure_city: booking.departure_city,
+      created_at: booking.created_at,
+      travellers: travs,
+      billing_address
+    };
+
+    res.json(payload);
+  } catch (e) {
+    console.error('GET /api/bookings/:id/details error:', e);
+    res.status(500).json({ message: 'internal server error' });
   }
 });
 

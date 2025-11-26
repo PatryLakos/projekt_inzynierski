@@ -344,10 +344,15 @@ router.get('/:id/departures', async (req, res) => {
 
     const pool = db();
     const { rows } = await pool.query(
-            `SELECT id, offer_id, departure_date, return_date, price_per_person AS price,
+      `SELECT id, offer_id, departure_date, return_date, price_per_person AS price,
               currency, origin_city, transport, board, seats_total, seats_sold, meta
        FROM offer_departures
        WHERE ${where.join(' AND ')}
+         AND (
+           seats_total IS NULL
+           OR seats_total <= 0
+           OR COALESCE(seats_sold, 0) < seats_total
+         )
        ORDER BY departure_date ASC
        LIMIT 500`,
       params

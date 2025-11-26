@@ -49,7 +49,7 @@ export default function OfferCard({ offer, className = "" }) {
     }
   };
   return (
-    <article className={`offer-card ${className}`.trim()}>
+    <Link to={`/offer/${offer.id}`} className={`offer-card ${className}`.trim()} style={{ textDecoration:'none', color:'inherit', position:'relative' }}>
       <div className="offer-thumb-wrap" style={{ position:'relative' }}>
         <img className="offer-thumb" src={offer.image} alt={offer.title} />
         {offer.reviews_count > 0 ? (
@@ -138,19 +138,16 @@ export default function OfferCard({ offer, className = "" }) {
         )}
 
         {/* Cena za osobę (z departures) */}
-        <div className="offer-row" style={{ marginTop:6 }}>
+        <div className="offer-row price-row" style={{ marginTop:6 }}>
           {offer.price != null ? (
-            <strong className="offer-price">{Number(offer.price).toLocaleString('pl-PL')} zł /os</strong>
+            <strong className="offer-price">od {Number(offer.price).toLocaleString('pl-PL')} zł /os</strong>
           ) : (
             <span className="offer-badge" style={{ background:'var(--elev)' }}>Cena w terminach</span>
           )}
         </div>
 
         {favError && <div style={{ color:'crimson', fontSize:11, marginTop:4 }}>{favError}</div>}
-        <div className="offer-actions" style={{ marginTop:8 }}>
-          <Link to={`/offer/${offer.id}`} className="button ghost">Szczegóły</Link>
-        </div>
       </div>
-    </article>
+    </Link>
   );
 }
