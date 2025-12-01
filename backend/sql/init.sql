@@ -133,6 +133,35 @@ BEFORE UPDATE ON bookings
 FOR EACH ROW
 EXECUTE PROCEDURE touch_updated_at();
 
+-- Travellers per booking (details of each traveller)
+CREATE TABLE IF NOT EXISTS booking_travellers (
+  id SERIAL PRIMARY KEY,
+  booking_id INT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS booking_travellers_booking_idx ON booking_travellers (booking_id);
+
+-- Billing address for booking (payer details)
+CREATE TABLE IF NOT EXISTS billing_addresses (
+  id SERIAL PRIMARY KEY,
+  booking_id INT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  first_name TEXT,
+  last_name TEXT,
+  street TEXT NOT NULL,
+  postal_code TEXT NOT NULL,
+  city TEXT NOT NULL,
+  country TEXT NOT NULL,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS billing_addresses_booking_idx ON billing_addresses (booking_id);
+
 -- Reviews table (normalized opinions per offer)
 CREATE TABLE IF NOT EXISTS reviews (
   id SERIAL PRIMARY KEY,

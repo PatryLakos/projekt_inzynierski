@@ -60,6 +60,7 @@ export default function Navbar() {
                 <NavLink to="/admin/offers">Oferty</NavLink>
                 <NavLink to="/admin/bookings">Rezerwacje</NavLink>
                 <NavLink to="/admin/departures">Terminy</NavLink>
+                <NavLink to="/admin/support">Wsparcie</NavLink>
               </>
             ) : (
               <>
@@ -128,7 +129,7 @@ export default function Navbar() {
                     role="menuitem"
                     type="button"
                     className="dropdown-item"
-                    onClick={() => { setMenuOpen(false); nav('/my-bookings'); }}
+                    onClick={() => { setMenuOpen(false); nav('/help'); }}
                     style={{ ...itemStyle, color: "crimson", fontWeight: 600 }}
                   >
                     Pomoc i FAQ

@@ -344,7 +344,7 @@ export default function AdminOffers() {
                     lat: full.lat == null ? '' : String(full.lat),
                     lon: full.lon == null ? '' : String(full.lon),
                     description: full.description || '',
-                    amenitiesText: Array.isArray(full.amenities) ? full.amenities.join(',') : '',
+                    amenities: Array.isArray(full.amenities) ? full.amenities : [],
                     capacity: String(full.capacity ?? '1'),
                     active: !!full.active,
                     default_departure_id: full.default_departure_id ? String(full.default_departure_id) : '',

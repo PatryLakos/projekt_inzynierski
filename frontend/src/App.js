@@ -14,11 +14,14 @@ import AdminUsers from './pages/AdminUsers';
 import AdminOffers from './pages/AdminOffers';
 import AdminBookings from './pages/AdminBookings';
 import AdminDepartures from './pages/AdminDepartures';
+import AdminSupport from './pages/AdminSupport';
 import ProfilePage from './pages/ProfilePage';
 import FavoritesPage from './pages/FavoritesPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import MyBookingDetailsPage from './pages/MyBookingDetailsPage';
 import CheckoutAddress from "./pages/CheckoutAddress";
+import HelpFaqPage from './pages/HelpFaqPage';
+import MySupportQuestions from './pages/MySupportQuestions';
 
 
 export default function App() {
@@ -41,12 +44,15 @@ export default function App() {
             <Route path="/admin/offers" element={<AdminOffers />} />
             <Route path="/admin/bookings" element={<AdminBookings />} />
             <Route path="/admin/departures" element={<AdminDepartures />} />
+            <Route path="/admin/support" element={<AdminSupport />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/my-bookings" element={<MyBookingsPage />} />
             <Route path="/my-bookings/:id" element={<MyBookingDetailsPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/checkout/address" element={<CheckoutAddress />} />
+            <Route path="/help" element={<HelpFaqPage />} />
+            <Route path="/help/mine" element={<MySupportQuestions />} />
           </Route>
         </Routes>
       </BookingProvider>

@@ -15,6 +15,8 @@ export async function createBooking(payload) {
   const baRaw = payload.billing_address || payload.address;
   const billing_address = baRaw
     ? {
+        first_name: (baRaw.first_name ?? baRaw.firstName)?.trim(),
+        last_name: (baRaw.last_name ?? baRaw.lastName)?.trim(),
         street: baRaw.street?.trim(),
         postal_code: (baRaw.postal_code ?? baRaw.zip)?.trim(),
         city: baRaw.city?.trim(),

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { http } from '../api/client';
 import { useAuth } from '../features/auth/AuthContext';
+ 
 
 export default function MyBookingDetailsPage() {
   const { id } = useParams();
@@ -39,6 +40,30 @@ export default function MyBookingDetailsPage() {
     };
   }, [id, isAuthenticated]);
 
+  const handleConfirmBooking = async (method) => {
+    if (!id) return;
+    if (!window.confirm('Czy na pewno chcesz potwierdzić rezerwację?')) return;
+    try {
+      setError('');
+      setLoading(true);
+      const payload = {
+        payment_method: method,
+      };
+      await http.post(`/bookings/${id}/confirm`, payload);
+      setDetails((prev) => ({ ...prev, status: 'confirmed' }));
+      alert('Rezerwacja została potwierdzona');
+    } catch (e) {
+      const msg =
+        e?.response?.data?.message ||
+        e?.response?.data?.error ||
+        e.message ||
+        'Nie udało się potwierdzić rezerwacji';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="container" style={{ padding: 24 }}>
@@ -65,6 +90,17 @@ export default function MyBookingDetailsPage() {
     ? new Date(details.end_date).toLocaleDateString('pl-PL')
     : '';
   const dateRange = start && end ? `${start} – ${end}` : start || end;
+
+  const boardLabel = (code) => {
+    switch ((code || '').toString()) {
+      case 'BB': return 'Śniadania (BB)';
+      case 'HB': return 'Śniadanie i obiadokolacja (HB)';
+      case 'FB': return 'Pełne wyżywienie (FB)';
+      case 'AI': return 'All Inclusive (AI)';
+      case 'UAI': return 'Ultra All Inclusive (UAI)';
+      default: return code || '';
+    }
+  };
 
   return (
     <div className="container" style={{ padding: 24, maxWidth: 960, margin: '0 auto' }}>
@@ -128,7 +164,7 @@ export default function MyBookingDetailsPage() {
                 </p>
                 {(details.board || details.departure_board) && (
                   <p style={{ margin: 0 }}>
-                    Wyżywienie: <strong>{details.board || details.departure_board}</strong>
+                    Wyżywienie: <strong>{boardLabel(details.board || details.departure_board)}</strong>
                   </p>
                 )}
                 {(details.origin_city || details.departure_city || details.transport) && (
@@ -158,6 +194,11 @@ export default function MyBookingDetailsPage() {
               <strong>Adres rozliczeniowy</strong>
               {details.billing_address ? (
                 <div style={{ lineHeight: 1.5 }}>
+                  {(details.billing_address.first_name || details.billing_address.last_name) && (
+                    <div>
+                      {details.billing_address.first_name || ''} {details.billing_address.last_name || ''}
+                    </div>
+                  )}
                   <div>{details.billing_address.street}</div>
                   <div>
                     {details.billing_address.postal_code} {details.billing_address.city}
@@ -204,6 +245,8 @@ export default function MyBookingDetailsPage() {
               )}
             </div>
           </div>
+
+          {/* Sekcja płatnika nie edytowalna w szczegółach – dane w adresie */}
         </div>
       )}
     </div>

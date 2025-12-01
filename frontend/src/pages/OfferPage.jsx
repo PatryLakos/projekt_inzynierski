@@ -55,12 +55,12 @@ function diffNights(from, to) {
 }
 
 function boardLabel(code) {
-  switch (code) {
+  switch ((code || '').toString()) {
     case 'BB': return 'Śniadania (BB)';
-    case 'HB': return 'HB';
-    case 'FB': return 'FB';
-    case 'AI': return 'All Inclusive';
-    case 'UAI': return 'Ultra All Inclusive';
+    case 'HB': return 'Śniadanie i obiadokolacja (HB)';
+    case 'FB': return 'Pełne wyżywienie (FB)';
+    case 'AI': return 'All Inclusive (AI)';
+    case 'UAI': return 'Ultra All Inclusive (UAI)';
     default: return code ? code : '—';
   }
 }
@@ -395,18 +395,7 @@ export default function OfferPage() {
                     {/* Wyżywienie z oferty, a jeśli brak – z aktualnego wyboru po prawej */}
                     <span className="amenity">
                       Wyżywienie: {" "}
-                      <strong>{(() => {
-                        // Preferuj aktualny wybór z panelu (board), a jeśli pusty – z oferty
-                        const code = (board || offer.board || "").toString();
-                        switch (code) {
-                          case "BB": return "Śniadania (BB)";
-                          case "HB": return "HB";
-                          case "FB": return "FB";
-                          case "AI": return "All inclusive";
-                          case "UAI": return "Ultra All inclusive";
-                          default: return "—";
-                        }
-                      })()}</strong>
+                      <strong>{boardLabel((board || offer.board || "").toString())}</strong>
                     </span>
                     {/* Długość pobytu na podstawie wybranych dat */}
                     <span className="amenity">
@@ -438,26 +427,25 @@ export default function OfferPage() {
 
                 <section className="offer-section" id="amenities">
                   <h3 className="offer-section-title">Udogodnienia</h3>
-                  <div className="amenities">
-                    {(offer.amenities?.length
-                      ? offer.amenities
-                      : [
-                          "pool", "kidsPool", "beach", "wifi", "ac", "spa", "restaurant",
-                          "aLaCarte", "bar", "waterSports", "diving", "tennis",
-                          "airportTransfer", "parking", "wheelchair", "nonSmoking",
-                          "coffeeTea", "minibar", "roomService", "laundry",
-                          "balcony", "seaView", "tv", "safe", "hairdryer",
-                        ]
-                    ).map((k) => {
-                      const a = AMENITY_META[k] || { label: k, icon: "•" };
-                      return (
-                        <span key={k} className="amenity">
-                          <span aria-hidden style={{ marginRight: 6 }}>{a.icon}</span>
-                          {a.label}
-                        </span>
-                      );
-                    })}
-                  </div>
+                  {(() => {
+                    const list = Array.isArray(offer.amenities) ? offer.amenities : [];
+                    if (!list.length) {
+                      return <p className="muted">Brak dodanych udogodnień.</p>;
+                    }
+                    return (
+                      <div className="amenities">
+                        {list.map((k) => {
+                          const a = AMENITY_META[k] || { label: k, icon: "•" };
+                          return (
+                            <span key={k} className="amenity">
+                              <span aria-hidden style={{ marginRight: 6 }}>{a.icon}</span>
+                              {a.label}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </section>
               </div>
             </div>
@@ -739,9 +727,9 @@ export default function OfferPage() {
                     aria-disabled={lockedOptions}
                   >
                     <option value="BB">Śniadania (BB)</option>
-                    <option value="HB">Śniadania i obiadokolacje (HB)</option>
+                    <option value="HB">Śniadanie i obiadokolacja (HB)</option>
+                    <option value="FB">Pełne wyżywienie (FB)</option>
                     <option value="AI">All Inclusive (AI)</option>
-                    <option value="FB">Full Board (FB)</option>
                     <option value="UAI">Ultra All Inclusive (UAI)</option>
                   </select>
                 </div>

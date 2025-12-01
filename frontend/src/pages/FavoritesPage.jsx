@@ -30,6 +30,17 @@ export default function FavoritesPage() {
     </div>;
   }
 
+  const boardLabel = (code) => {
+    switch ((code || '').toString()) {
+      case 'BB': return 'Śniadania (BB)';
+      case 'HB': return 'Śniadanie i obiadokolacja (HB)';
+      case 'FB': return 'Pełne wyżywienie (FB)';
+      case 'AI': return 'All Inclusive (AI)';
+      case 'UAI': return 'Ultra All Inclusive (UAI)';
+      default: return code || '';
+    }
+  };
+
   return <div className="container" style={{ padding: 24 }}>
     <h1 style={{ marginTop:0 }}>Ulubione oferty</h1>
     {loading && <p className="muted">Ładowanie…</p>}
@@ -51,7 +62,7 @@ export default function FavoritesPage() {
             <h3 style={{ margin:'4px 0 0', fontSize:16 }}>{o.title}</h3>
             <p className="muted" style={{ margin:0, fontSize:12 }}>{o.location}</p>
             <div style={{ fontWeight:600 }}>{o.price != null ? `${Number(o.price).toLocaleString('pl-PL')} ${o.currency || 'PLN'}` : 'Sprawdź terminy'}</div>
-            {o.board && <div className="muted" style={{ fontSize:12 }}>Wyżywienie: {o.board}</div>}
+            {o.board && <div className="muted" style={{ fontSize:12 }}>Wyżywienie: {boardLabel(o.board)}</div>}
           </div>
         </Link>
       ))}

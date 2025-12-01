@@ -193,25 +193,56 @@ export default function SearchPage() {
                       }
                     />
                   </div>
+                  <div className="filter-field">
+                    <label>Min gwiazdek hotelu</label>
+                    <div className="stars-select">
+                      {Array.from({ length: 5 }).map((_, i) => {
+                        const val = i + 1;
+                        const active = (filters.starsMin ?? 0) >= val;
+                        return (
+                          <button
+                            type="button"
+                            key={val}
+                            className={active ? 'star active' : 'star'}
+                            onClick={() =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                starsMin: (prev.starsMin ?? 0) === val ? null : val,
+                              }))
+                            }
+                            aria-label={`Co najmniej ${val} gwiazdek`}
+                          >
+                            ⭐
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <div className="filter-section">
                 <h4 className="filter-section-title">Wyżywienie</h4>
                 <div className="chips-row">
-                  {["BB", "HB", "FB", "AI", "UAI"].map((b) => (
+                  {[
+                    { value: 'BB', label: 'Śniadania (BB)' },
+                    { value: 'HB', label: 'Śniadanie i obiadokolacja (HB)' },
+                    { value: 'FB', label: 'Pełne wyżywienie (FB)' },
+                    { value: 'AI', label: 'All Inclusive (AI)' },
+                    { value: 'UAI', label: 'Ultra All Inclusive (UAI)' },
+                  ].map((b) => (
                     <button
                       type="button"
-                      key={b}
-                      className={filters.board === b ? "chip active" : "chip"}
+                      key={b.value}
+                      className={filters.board === b.value ? "chip active" : "chip"}
                       onClick={() =>
                         setFilters((prev) => ({
                           ...prev,
-                          board: prev.board === b ? null : b,
+                          board: prev.board === b.value ? null : b.value,
                         }))
                       }
                     >
-                      {b}
+                      {b.label}
                     </button>
                   ))}
                 </div>

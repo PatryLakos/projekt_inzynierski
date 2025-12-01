@@ -48,6 +48,17 @@ export default function MyBookingsPage() {
     );
   }
 
+  const boardLabel = (code) => {
+    switch ((code || '').toString()) {
+      case 'BB': return 'Śniadania (BB)';
+      case 'HB': return 'Śniadanie i obiadokolacja (HB)';
+      case 'FB': return 'Pełne wyżywienie (FB)';
+      case 'AI': return 'All Inclusive (AI)';
+      case 'UAI': return 'Ultra All Inclusive (UAI)';
+      default: return code || '';
+    }
+  };
+
   return (
     <div className="container" style={{ padding: 24 }}>
       <h1 style={{ marginTop: 0 }}>Moje rezerwacje</h1>
@@ -144,7 +155,7 @@ export default function MyBookingsPage() {
                 </p>
                 {(b.board || b.departure_board) && (
                   <p className="muted" style={{ margin: 0, fontSize: 12 }}>
-                    Wyżywienie: {b.board || b.departure_board}
+                    Wyżywienie: {boardLabel(b.board || b.departure_board)}
                   </p>
                 )}
                 {(b.origin_city || b.departure_city || b.transport) && (

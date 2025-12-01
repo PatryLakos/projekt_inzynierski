@@ -22,6 +22,8 @@ const TravellerSchema = z
   });
 
 const AddressSchema = z.object({
+  firstName: z.string().min(2, "Imię jest wymagane"),
+  lastName: z.string().min(2, "Nazwisko jest wymagane"),
   street: z.string().min(5, "Podaj ulicę i numer domu"),
   zip: z.string().regex(/^\d{2}-\d{3}$/, "Podaj kod w formacie 00-000"),
   city: z.string().min(2, "Podaj miasto"),
@@ -66,6 +68,8 @@ export default function CheckoutPage() {
         () => ({ firstName: "", lastName: "", email: "", emailRepeat: "", phone: "" })
       ), // NEW: stała liczba rekordów
       address: {
+        firstName: "",
+        lastName: "",
         street: "",
         zip: "",
         city: "",
@@ -124,7 +128,7 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleConfirmBooking = async () => {
+  const handleConfirmBooking = async (method) => {
     setBookingError("");
     const data = form.getValues();
 
@@ -168,8 +172,11 @@ export default function CheckoutPage() {
       transport: selectedOffer.transport || null,
       departure_city: selectedOffer.city || null,
       travellers: travellersData,
+      payment_method: method,
       // NEW: billing address mapped to backend keys
       billing_address: {
+        first_name: data.address?.firstName?.trim() || "",
+        last_name:  data.address?.lastName?.trim()  || "",
         street: data.address?.street?.trim() || "",
         postal_code: data.address?.zip?.trim() || "",
         city: data.address?.city?.trim() || "",
@@ -419,6 +426,17 @@ export default function CheckoutPage() {
                   gap: 10,
                 }}
               >
+                <div style={{ display: "grid", gap: 4 }}>
+                  <label>Imię (płatnik)</label>
+                  <input className="input" {...form.register("address.firstName")} />
+                  <Error form={form} path="address.firstName" />
+                </div>
+
+                <div style={{ display: "grid", gap: 4 }}>
+                  <label>Nazwisko (płatnik)</label>
+                  <input className="input" {...form.register("address.lastName")} />
+                  <Error form={form} path="address.lastName" />
+                </div>
                 <div style={{ display: "grid", gap: 4 }}>
                   <label>Ulica i numer</label>
                   <input className="input" {...form.register("address.street")} />
@@ -699,7 +717,7 @@ function PaymentStep({ total, currency = "zł", onConfirm }) {
 
     setTimeout(async () => {
       setLoading(false);
-      await onConfirm(); // tu wywołujesz createBooking + nawigację na success
+      await onConfirm(method); // przekaż wybraną metodę: 'card' lub 'blik'
     }, 1200);
   };
 

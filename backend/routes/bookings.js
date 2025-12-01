@@ -121,7 +121,7 @@ router.post('/', auth, async (req, res) => {
       );
     }
 
-    // NEW: insert billing address if provided
+    // NEW: insert billing address if provided (idempotent via UPSERT)
     const addrRaw = req.body.billing_address || req.body.address;
     if (addrRaw && addrRaw.street && (addrRaw.postal_code || addrRaw.zip) && addrRaw.city && addrRaw.country) {
       const street = String(addrRaw.street).trim();
@@ -129,12 +129,37 @@ router.post('/', auth, async (req, res) => {
       const city = String(addrRaw.city).trim();
       const country = String(addrRaw.country).trim();
       const notes = addrRaw.notes ? String(addrRaw.notes).trim() : null;
+      const firstName = (addrRaw.first_name ?? addrRaw.firstName ?? '').toString().trim() || null;
+      const lastName  = (addrRaw.last_name  ?? addrRaw.lastName  ?? '').toString().trim() || null;
 
       await client.query(
-        `INSERT INTO billing_addresses (booking_id, street, postal_code, city, country, notes)
-         VALUES ($1,$2,$3,$4,$5,$6)`,
-        [booking.id, street, postal, city, country, notes]
+        `INSERT INTO billing_addresses (booking_id, first_name, last_name, street, postal_code, city, country, notes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (booking_id) DO UPDATE
+         SET first_name = EXCLUDED.first_name,
+             last_name  = EXCLUDED.last_name,
+             street     = EXCLUDED.street,
+             postal_code= EXCLUDED.postal_code,
+             city       = EXCLUDED.city,
+             country    = EXCLUDED.country,
+             notes      = EXCLUDED.notes`,
+        [booking.id, firstName, lastName, street, postal, city, country, notes]
       );
+    }
+
+    // Record payment using selected method (default 'card')
+    const methodRaw = (req.body.payment_method ?? req.body.paymentMethod ?? 'card');
+    const method = String(methodRaw).toLowerCase();
+    const methodAllowed = method === 'blik' || method === 'card' ? method : 'card';
+    try {
+      await client.query(
+        'INSERT INTO payments (booking_id, user_id, method, amount) VALUES ($1,$2,$3,$4)',
+        [booking.id, user_id, methodAllowed, total]
+      );
+      console.log('payments insert ok', { booking_id: booking.id, user_id, method: methodAllowed, amount: total });
+    } catch (e) {
+      // If payments table is missing, don't fail the whole booking
+      console.warn('payments insert skipped:', e?.message || e);
     }
 
     await client.query('COMMIT');
@@ -275,8 +300,8 @@ router.get('/:id/details', auth, async (req, res) => {
     );
 
     // billing address
-    const { rows: addrRows } = await pool.query(
-      `SELECT id, street, postal_code, city, country, notes
+      const { rows: addrRows } = await pool.query(
+        `SELECT id, first_name, last_name, street, postal_code, city, country, notes
        FROM billing_addresses
        WHERE booking_id = $1
        LIMIT 1`,
