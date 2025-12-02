@@ -4,9 +4,8 @@ export default function CheckoutSuccessPage() {
   const nav = useNavigate();
   const { state } = useLocation();
   const offer = state?.offer;
-  const booking = state?.booking; // NEW
+  const booking = state?.booking; 
 
-  // jeśli ktoś wejdzie tu "z palca" bez stanu – odsyłamy na główną
   if (!offer) {
     nav("/", { replace: true });
     return null;
@@ -32,7 +31,6 @@ export default function CheckoutSuccessPage() {
           gridTemplateColumns: "320px 1fr",
         }}
       >
-        {/* TU JEST ZDJĘCIE OFERTY */}
         <div style={{ overflow: "hidden" }}>
           <img
             src={offer.image}

@@ -553,4 +553,184 @@ body {
 .stars-select .star.active:hover { background:var(--primary-600); }
 
 
+.searchbar-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
 
+.searchbar {
+  background: white;
+  border-radius: 18px;
+  padding: 14px;
+  width: 900px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 150px;
+  gap: 0;
+  align-items: center;
+  border: 2px solid #e5e7eb;
+}
+
+/* Segmenty */
+.search-segment {
+  padding: 10px 16px;
+  border-right: 1px solid #eee;
+  cursor: pointer;
+}
+
+.search-segment:last-of-type {
+  border-right: none;
+}
+
+/* Tytuły segmentów (DOKĄD, KIEDY...) */
+.seg-title {
+  font-size: 13px;
+  font-weight: 700;      /* pogrubienie */
+  color: #222;
+  margin-bottom: 2px;
+}
+
+/* Wartości (Dowolnie, 2...) */
+.seg-value {
+  font-size: 15px;
+  color: #444;
+}
+
+/* Dropdown (panel rozwijany) */
+.dropdown {
+  position: absolute;
+  top: 80px;
+  background: white;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 900px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid #ddd;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+  z-index: 20;
+  display: grid;
+  gap: 12px;
+}
+
+/* Przycisk SZUKAJ */
+.search-button {
+  background: #6366f1;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: none;
+  width: 100%;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+  font-size: 15px;
+}
+
+.search-button:hover {
+  background: #4f52db;
+}
+
+/* Inputy w dropdownach */
+.dropdown .input {
+  width: 100%;
+}
+
+
+.search-form {
+  margin: 0;
+}
+
+.search-bar {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr auto;
+  align-items: stretch;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  padding: 10px 10px 10px 24px;
+  gap: 0;
+}
+
+.search-item {
+  padding: 6px 16px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.search-item:last-of-type {
+  border-right: none;
+}
+
+.search-item-clickable {
+  cursor: pointer;
+}
+
+.search-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 850;
+  margin-bottom: 2px;
+}
+
+.search-value {
+  font-size: 15px;
+}
+
+.search-dates {
+  display: flex;
+  align-items: center;
+}
+
+.search-input-plain {
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  padding: 2px 0;
+  width: 100%;
+}
+
+.search-input-plain::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.search-button-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 10px;
+}
+
+.search-button {
+  padding-inline: 40px;
+}
+
+/* dropdown pod „Dokąd” */
+.search-dest-dropdown {
+  margin-top: 8px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.dropdown-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}

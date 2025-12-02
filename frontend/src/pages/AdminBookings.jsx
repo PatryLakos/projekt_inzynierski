@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../features/auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { getAdminBookings } from '../api/admin';
-import { http } from '../api/client'; // NEW: for details fetch
+import { http } from '../api/client'; 
 
 export default function AdminBookings() {
   const { isAdmin } = useAuth();
@@ -10,7 +10,6 @@ export default function AdminBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // NEW: details state
   const [selectedId, setSelectedId] = useState(null);
   const [details, setDetails] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -31,7 +30,6 @@ export default function AdminBookings() {
     })();
   }, [isAdmin, navigate]);
 
-  // NEW: open/toggle details
   const openDetails = async (id) => {
     if (selectedId === id) {
       setSelectedId(null);
@@ -44,7 +42,6 @@ export default function AdminBookings() {
     setDetailError('');
     setDetailLoading(true);
     try {
-      // was: /admin/bookings/:id (404)
       const { data } = await http.get(`/bookings/${id}/details`);
       setDetails(data);
     } catch (e) {
@@ -61,7 +58,6 @@ export default function AdminBookings() {
     <div style={{ padding: 24, maxWidth: 1200, margin: '0 auto', display: 'grid', gap: 16 }}>
       <h1 style={{ margin: 0 }}>Rezerwacje użytkowników</h1>
 
-      {/* Nagłówek tabeli */}
       <div
         style={{
           display: 'grid',

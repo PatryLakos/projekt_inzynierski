@@ -97,7 +97,7 @@ export default function OfferPage() {
   const [showSummary, setShowSummary] = useState(false);
   const [showDepartureModal, setShowDepartureModal] = useState(false);
 
-  // Konfiguracja panelu i listy terminów (wyloty z ceną)
+  // Konfiguracja panelu i listy terminóww
   const [departures, setDepartures] = useState([]);
   const [departuresLoading, setDeparturesLoading] = useState(false);
   const [selectedDeparture, setSelectedDeparture] = useState(null);
@@ -105,11 +105,10 @@ export default function OfferPage() {
   // Opinie
   const [reviewsList, setReviewsList] = useState([]);
   const [newText, setNewText] = useState("");
-  const [newRating, setNewRating] = useState(10); // skala 0-10
+  const [newRating, setNewRating] = useState(10); 
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState("");
 
-  // Pobieranie oferty
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -118,7 +117,6 @@ export default function OfferPage() {
         const data = await getOffer(id);
         if (active) setOffer(data);
       } catch (e) {
-        // Można dodać obsługę 404
       } finally {
         if (active) setLoading(false);
       }
@@ -128,7 +126,6 @@ export default function OfferPage() {
     };
   }, [id]);
 
-  // Pobierz terminy (wyloty) dla oferty
   useEffect(() => {
     let active = true;
     if (!id) return;
@@ -144,7 +141,6 @@ export default function OfferPage() {
     return () => { active = false; };
   }, [id]);
 
-  // Jeśli oferta ma ustawiony domyślny termin, wybierz go automatycznie po załadowaniu listy
   useEffect(() => {
     if (!offer || !offer.default_departure_id) return;
     if (!Array.isArray(departures) || !departures.length) return;
@@ -176,7 +172,6 @@ export default function OfferPage() {
     };
   }, [id]);
 
-  // Wybrane wyżywienie: jeśli jest Departure -> jego board, w innym wypadku board z oferty
   useEffect(() => {
     if (selectedDeparture && selectedDeparture.board) {
       setBoard(selectedDeparture.board);

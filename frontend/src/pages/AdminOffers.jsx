@@ -16,11 +16,10 @@ export default function AdminOffers() {
     location: '',
     rating: '4.0',
     image: '',
-    imagesText: '', // CSV lub nowe linie
-    lat: '',
+    imagesText: '', 
     lon: '',
     description: '',
-    amenities: [], // lista kluczy udogodnień
+    amenities: [], 
     capacity: '1',
     active: true,
     default_departure_id: '',
@@ -107,18 +106,17 @@ export default function AdminOffers() {
       {(adding || editingId) && (
         <div className="card" style={{ marginTop: 16 }}>
           <div className="card-body admin-form">
-            {/* Sekcja: Podstawowe */}
+            {/* sekcja: Podstawowe */}
             <div className="admin-section">
               <h3 className="admin-section-title">Podstawowe</h3>
               <div className="form-row">
                 <label>Tytuł<input className="input" value={form.title} onChange={(e)=>setForm({...form, title:e.target.value})} placeholder="np. Hotel Blue Lagoon" /></label>
                 <label>Lokalizacja<input className="input" value={form.location} onChange={(e)=>setForm({...form, location:e.target.value})} placeholder="np. Mauritius · Balaclava" /></label>
-                {/* Cena/board przeniesione do terminów (offer_departures) */}
                 <label>Ocena hotelu (gwiazdki)<input className="input" type="number" min="0" max="5" step="0.1" value={form.rating} onChange={(e)=>setForm({...form, rating:e.target.value})} placeholder="4.5" /></label>
               </div>
             </div>
 
-            {/* Sekcja: Multimedia i lokalizacja */}
+            {/* sekcja: Multimedia i lokalizacja */}
             <div className="admin-section">
               <h3 className="admin-section-title">Multimedia i lokalizacja</h3>
               <div className="form-row">
@@ -133,7 +131,7 @@ export default function AdminOffers() {
               </div>
             </div>
 
-            {/* Sekcja: Terminy i pojemność */}
+            {/* sekcja: Terminy i pojemność */}
             <div className="admin-section">
               <h3 className="admin-section-title">Terminy i pojemność</h3>
               <div className="form-row">
@@ -163,7 +161,7 @@ export default function AdminOffers() {
               </div>
             </div>
 
-            {/* Sekcja: Opis i udogodnienia */}
+            {/* sekcja: opis i udogodnienia */}
             <div className="admin-section">
               <h3 className="admin-section-title">Opis i udogodnienia</h3>
               <label>Opis<textarea className="input" rows={5} value={form.description} onChange={(e)=>setForm({...form, description:e.target.value})} placeholder="Opis oferty" /></label>
@@ -197,7 +195,7 @@ export default function AdminOffers() {
               </div>
             </div>
 
-            {/* Sekcja: Atrakcje */}
+            {/* sekcja: Atrakcje */}
             <div className="admin-section">
               <h3 className="admin-section-title">Atrakcje</h3>
               <div style={{ display: 'grid', gap: 10 }}>
@@ -349,7 +347,6 @@ export default function AdminOffers() {
                     active: !!full.active,
                     default_departure_id: full.default_departure_id ? String(full.default_departure_id) : '',
                   });
-                  // load departures for this offer to allow picking default
                   try {
                     const deps = await (await import('../api/offers')).getOfferDepartures(o.id);
                     setEditDepartures(Array.isArray(deps) ? deps : []);
