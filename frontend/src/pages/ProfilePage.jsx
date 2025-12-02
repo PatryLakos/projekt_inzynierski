@@ -68,7 +68,7 @@ export default function ProfilePage() {
                 className={showPwPanel ? 'button ghost' : 'button'}
                 onClick={()=>{
                   setShowPwPanel(prev => {
-                    if (!prev) { // otwieramy panel -> wyczyść komunikaty
+                    if (!prev) { 
                       setPwError('');
                       setPwSuccess('');
                     }
