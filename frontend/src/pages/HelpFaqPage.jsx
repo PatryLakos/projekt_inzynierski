@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { http } from "../api/client";
-import FAQ_SECTIONS from "./faqS";   // tutaj mamy sekcje z pytaniami
+import FAQ_SECTIONS from "../data/faq";   // sekcje FAQ przeniesione do src/data/faq
 
 export default function HelpFaqPage() {
   const [email, setEmail] = useState("");

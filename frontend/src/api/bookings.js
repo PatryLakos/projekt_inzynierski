@@ -40,3 +40,8 @@ export async function getMyBookings() {
   const { data } = await http.get('/bookings/mine');
   return data;
 }
+
+export async function cancelMyBooking(id) {
+  const { data } = await http.patch(`/bookings/${id}/cancel`);
+  return data;
+}

@@ -246,7 +246,28 @@ router.get('/mine', auth, async (req, res) => {
        ORDER BY b.created_at DESC`,
       [userId]
     );
-    res.json(rows);
+    // derive status based on dates; optionally persist changes (except if already cancelled)
+    const now = new Date();
+    const derived = [];
+    for (const r of rows) {
+      let newStatus = r.status;
+      if (r.status !== 'cancelled') {
+        const start = r.start_date ? new Date(r.start_date) : null;
+        const end = r.end_date ? new Date(r.end_date) : null;
+        if (start && end) {
+          if (now < start) newStatus = 'scheduled';
+          else if (now >= start && now <= end) newStatus = 'in-progress';
+          else if (now > end) newStatus = 'completed';
+        }
+      }
+      // persist if changed
+      if (newStatus !== r.status) {
+        await pool.query('UPDATE bookings SET status=$1, updated_at=NOW() WHERE id=$2', [newStatus, r.id]);
+        r.status = newStatus;
+      }
+      derived.push(r);
+    }
+    res.json(derived);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to load your bookings' });
@@ -288,6 +309,21 @@ router.get('/:id/details', auth, async (req, res) => {
     const user = req.user || {};
     if (user.role !== 'admin' && booking.user_id !== user.id) {
       return res.status(403).json({ message: 'forbidden' });
+    }
+
+    // derive and persist status unless cancelled
+    if (booking.status !== 'cancelled' && booking.start_date && booking.end_date) {
+      const now = new Date();
+      const start = new Date(booking.start_date);
+      const end = new Date(booking.end_date);
+      let newStatus = booking.status;
+      if (now < start) newStatus = 'scheduled';
+      else if (now >= start && now <= end) newStatus = 'in-progress';
+      else if (now > end) newStatus = 'completed';
+      if (newStatus !== booking.status) {
+        await pool.query('UPDATE bookings SET status=$1, updated_at=NOW() WHERE id=$2', [newStatus, booking.id]);
+        booking.status = newStatus;
+      }
     }
 
     // travellers
@@ -339,3 +375,32 @@ router.get('/:id/details', auth, async (req, res) => {
 });
 
 export default router;
+// PATCH /api/bookings/:id/cancel — user cancels own booking
+router.patch('/:id/cancel', auth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ message: 'invalid id' });
+    const userId = req.user.id;
+    const pool = db();
+
+    // Ensure booking exists and belongs to user
+    const { rows: brows } = await pool.query('SELECT id, user_id, status, guests, departure_id FROM bookings WHERE id=$1', [id]);
+    const booking = brows[0];
+    if (!booking) return res.status(404).json({ message: 'booking not found' });
+    if (booking.user_id !== userId) return res.status(403).json({ message: 'forbidden' });
+    if (booking.status === 'cancelled') return res.status(200).json({ ok: true, status: 'cancelled' });
+
+    // Mark as cancelled
+    await pool.query('UPDATE bookings SET status=\'cancelled\', updated_at=NOW() WHERE id=$1', [id]);
+
+    // Optionally free seats_sold when tracked
+    if (booking.departure_id) {
+      await pool.query('UPDATE offer_departures SET seats_sold = GREATEST(COALESCE(seats_sold,0) - $1, 0) WHERE id=$2', [Number(booking.guests||0), booking.departure_id]);
+    }
+
+    res.json({ ok: true, status: 'cancelled' });
+  } catch (e) {
+    console.error('PATCH /api/bookings/:id/cancel error:', e);
+    res.status(500).json({ message: 'internal server error' });
+  }
+});

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
-import { getMyBookings } from '../api/bookings';
+import { getMyBookings, cancelMyBooking } from '../api/bookings';
 
 export default function MyBookingsPage() {
   const { isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
+  const [actionMsg, setActionMsg] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -36,6 +37,24 @@ export default function MyBookingsPage() {
       active = false;
     };
   }, [isAuthenticated]);
+
+  const handleCancel = async (bookingId) => {
+    if (!bookingId) return;
+    const ok = window.confirm('Czy na pewno chcesz anulować tę rezerwację?');
+    if (!ok) return;
+    try {
+      setActionMsg('Anulowanie rezerwacji...');
+      await cancelMyBooking(bookingId);
+      // refresh list
+      const data = await getMyBookings();
+      setItems(data || []);
+      setActionMsg('Rezerwacja została anulowana.');
+      setTimeout(()=>setActionMsg(''), 3000);
+    } catch (e) {
+      const msg = e?.response?.data?.message || e.message || 'Nie udało się anulować rezerwacji';
+      setError(msg);
+    }
+  };
 
   if (!isAuthenticated) {
     return (
@@ -66,6 +85,9 @@ export default function MyBookingsPage() {
       {error && (
         <p style={{ color: 'crimson', fontWeight: 600 }}>{error}</p>
       )}
+      {actionMsg && (
+        <p className="muted" style={{ fontWeight: 600 }}>{actionMsg}</p>
+      )}
       {!loading && items.length === 0 && !error && (
         <p className="muted">Nie masz jeszcze żadnych rezerwacji.</p>
       )}
@@ -90,6 +112,11 @@ export default function MyBookingsPage() {
             ? new Date(b.end_date).toLocaleDateString('pl-PL')
             : '';
           const dateRange = start && end ? `${start} – ${end}` : start || end;
+
+          const startDateObj = b.start_date ? new Date(b.start_date) : null;
+          const today = new Date();
+          const daysLeft = startDateObj ? Math.ceil((startDateObj - today) / (1000 * 60 * 60 * 24)) : null;
+          const cancelDisabled = b.status === 'cancelled' || (daysLeft != null && daysLeft < 7);
 
           return (
             <div key={b.id} className="card">
@@ -119,11 +146,13 @@ export default function MyBookingsPage() {
                       position: 'absolute',
                       left: 8,
                       top: 8,
-                      background: 'rgba(255,255,255,0.9)',
                       padding: '2px 8px',
                       borderRadius: 999,
                       fontSize: 11,
                       fontWeight: 700,
+                      color: b.status === 'cancelled' ? '#fff' : '#0f172a',
+                      background: b.status === 'cancelled' ? '#b91c1c' : 'rgba(255,255,255,0.9)',
+                      border: b.status === 'cancelled' ? '1px solid #991b1b' : '1px solid #e5e7eb',
                     }}
                   >
                     {b.status}
@@ -177,6 +206,18 @@ export default function MyBookingsPage() {
                   >
                     Zobacz szczegóły
                   </Link>
+                  {b.status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      className="button ghost"
+                      style={{ fontSize: 13, padding: '6px 10px' }}
+                      onClick={() => handleCancel(b.id)}
+                      disabled={cancelDisabled}
+                      title={cancelDisabled && daysLeft != null && daysLeft < 7 ? `Nie można anulować na ${daysLeft} dni przed wyjazdem` : undefined}
+                    >
+                      Anuluj rezerwację
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
