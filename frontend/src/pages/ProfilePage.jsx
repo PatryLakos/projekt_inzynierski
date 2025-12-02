@@ -145,7 +145,7 @@ export default function ProfilePage() {
                       if (hasErr) return;
                       try {
                         setPwLoading(true);
-                        const resp = await changePassword({ current_password, new_password });
+                        await changePassword({ current_password, new_password });
                         setPwSuccess('Hasło zostało zmienione');
                         setPwForm({ current_password: '', new_password: '', repeat_new: '' });
                       } catch (e) {

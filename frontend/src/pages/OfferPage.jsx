@@ -509,9 +509,7 @@ export default function OfferPage() {
                 {(() => {
                   const reviews = reviewsList || [];
                   const hasAny = reviews.length > 0;
-                  const avg = hasAny
-                    ? Math.round((reviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviews.length) * 10) / 10
-                    : 0;
+                  // removed unused 'avg' to satisfy eslint no-unused-vars
 
                   return (
                     <>
