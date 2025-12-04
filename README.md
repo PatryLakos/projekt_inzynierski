@@ -30,7 +30,7 @@ npm start
 - Rezerwacje: składanie zamówienia, płatność (rejestr w tabeli `payments`), statusy (zaplanowana/w trakcie/zakończona/anulowana)
 - Konto: logowanie/rejestracja JWT, profil użytkownika, moje rezerwacje
 - Opinie: recenzje ofert
-- Wsparcie: pytania do administratora (`support_questions`) i panel admina
+- Wsparcie: pytania do administratora (`support_questions`), FAQ i panel admina
 
 ## Konfiguracja
 - Backend: plik `.env` w `backend` z `DATABASE_URL`, `PORT`, `CLIENT_ORIGIN`
