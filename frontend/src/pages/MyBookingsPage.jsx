@@ -142,21 +142,14 @@ export default function MyBookingsPage() {
                     }}
                   />
                   <div
-                    style={{
-                      position: 'absolute',
-                      left: 8,
-                      top: 8,
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: b.status === 'cancelled' ? '#fff' : '#0f172a',
-                      background: b.status === 'cancelled' ? '#b91c1c' : 'rgba(255,255,255,0.9)',
-                      border: b.status === 'cancelled' ? '1px solid #991b1b' : '1px solid #e5e7eb',
-                    }}
-                  >
-                    {b.status}
-                  </div>
+                    style={{ position: 'absolute', left: 8, top: 8 }}
+                    className={`badge ${
+                      b.status === 'cancelled' ? 'badge--cancelled' :
+                      b.status === 'completed' ? 'badge--completed' :
+                      b.status === 'in-progress' ? 'badge--in-progress' :
+                      'badge--scheduled'
+                    }`}
+                  >{b.status}</div>
                 </div>
                 <h3 style={{ margin: '4px 0 0', fontSize: 16 }}>
                   {b.title || b.offer_title}

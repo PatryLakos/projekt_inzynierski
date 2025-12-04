@@ -1,15 +1,13 @@
--- Enable extensions useful for ids & password hashing
+-- =============================================
+-- Extensions (UUID generation, crypto helpers)
+-- =============================================
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Danger in dev only: drop for clean recreate
-DROP TABLE IF EXISTS bookings CASCADE;
-DROP TABLE IF EXISTS favorites_offers CASCADE;
-DROP TABLE IF EXISTS offer_departures CASCADE;
-DROP TABLE IF EXISTS offers CASCADE;
-DROP TABLE IF EXISTS users CASCADE;
-
+-- =====================
+-- Users
+-- =====================
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   email TEXT NOT NULL UNIQUE,
@@ -21,7 +19,9 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE INDEX IF NOT EXISTS users_created_at_idx ON users (created_at DESC);
 
--- Offers table for vacation offers
+-- =====================
+-- Offers 
+-- =====================
 CREATE TABLE IF NOT EXISTS offers (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,
@@ -46,7 +46,7 @@ CREATE INDEX IF NOT EXISTS offers_location_idx ON offers (location);
 CREATE INDEX IF NOT EXISTS offers_active_idx ON offers (active);
 -- dates are handled via offer_departures
 
--- trigger to update updated_at on row change (optional)
+-- Trigger to update updated_at on row change
 CREATE OR REPLACE FUNCTION touch_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -61,7 +61,9 @@ BEFORE UPDATE ON offers
 FOR EACH ROW
 EXECUTE PROCEDURE touch_updated_at();
 
--- Per-date departures for offers
+-- =====================
+-- Offer Departures 
+-- =====================
 CREATE TABLE IF NOT EXISTS offer_departures (
   id SERIAL PRIMARY KEY,
   offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
@@ -104,7 +106,9 @@ ALTER TABLE offers
 
 CREATE INDEX IF NOT EXISTS offers_default_departure_idx ON offers (default_departure_id);
 
--- Bookings table
+-- =====================
+-- Bookings
+-- =====================
 CREATE TABLE IF NOT EXISTS bookings (
   id SERIAL PRIMARY KEY,
   offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
@@ -113,7 +117,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   end_date DATE NOT NULL,
   guests INT NOT NULL DEFAULT 1 CHECK (guests >= 1),
   total_price NUMERIC(10,2) NOT NULL CHECK (total_price >= 0),
-  status VARCHAR(20) NOT NULL DEFAULT 'pending', -- pending|confirmed|cancelled
+  status VARCHAR(20) NOT NULL DEFAULT 'confirmed', -- confirmed|cancelled; runtime derives in-progress/completed
   departure_id INT REFERENCES offer_departures(id) ON DELETE SET NULL,
   board VARCHAR(10),
   transport TEXT,
@@ -133,7 +137,9 @@ BEFORE UPDATE ON bookings
 FOR EACH ROW
 EXECUTE PROCEDURE touch_updated_at();
 
--- Travellers per booking (details of each traveller)
+-- =====================
+-- Booking Travellers (per-person details)
+-- =====================
 CREATE TABLE IF NOT EXISTS booking_travellers (
   id SERIAL PRIMARY KEY,
   booking_id INT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -146,7 +152,9 @@ CREATE TABLE IF NOT EXISTS booking_travellers (
 
 CREATE INDEX IF NOT EXISTS booking_travellers_booking_idx ON booking_travellers (booking_id);
 
--- Billing address for booking (payer details)
+-- =====================
+-- Billing Addresses (payer details per booking)
+-- =====================
 CREATE TABLE IF NOT EXISTS billing_addresses (
   id SERIAL PRIMARY KEY,
   booking_id INT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -161,8 +169,19 @@ CREATE TABLE IF NOT EXISTS billing_addresses (
 );
 
 CREATE INDEX IF NOT EXISTS billing_addresses_booking_idx ON billing_addresses (booking_id);
+-- Enforce one billing address per booking to support UPSERT logic
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'billing_addresses_booking_unique'
+  ) THEN
+    CREATE UNIQUE INDEX billing_addresses_booking_unique ON billing_addresses (booking_id);
+  END IF;
+END $$;
 
--- Reviews table (normalized opinions per offer)
+-- =====================
+-- Reviews (opinions per offer)
+-- =====================
 CREATE TABLE IF NOT EXISTS reviews (
   id SERIAL PRIMARY KEY,
   offer_id INT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
@@ -174,7 +193,9 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 CREATE INDEX IF NOT EXISTS reviews_offer_idx ON reviews (offer_id);
 
+-- =====================
 -- Favorites (offers bookmarked by users)
+-- =====================
 CREATE TABLE IF NOT EXISTS favorites_offers (
   id SERIAL PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -185,3 +206,40 @@ CREATE TABLE IF NOT EXISTS favorites_offers (
 
 CREATE INDEX IF NOT EXISTS favorites_offers_user_idx ON favorites_offers (user_id);
 CREATE INDEX IF NOT EXISTS favorites_offers_offer_idx ON favorites_offers (offer_id);
+
+-- =====================
+-- Payments (records of user payments per booking)
+-- =====================
+CREATE TABLE IF NOT EXISTS payments (
+  id SERIAL PRIMARY KEY,
+  booking_id INT NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  method VARCHAR(20) NOT NULL, -- e.g., 'blik' | 'card'
+  amount NUMERIC(10,2) NOT NULL CHECK (amount >= 0),
+  currency VARCHAR(3) NOT NULL DEFAULT 'PLN',
+  status VARCHAR(20) NOT NULL DEFAULT 'paid', -- paid|failed|refunded (optional)
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS payments_booking_idx ON payments (booking_id);
+CREATE INDEX IF NOT EXISTS payments_user_idx ON payments (user_id);
+
+-- =====================
+-- Support Questions (help/FAQ contact from users)
+-- =====================
+CREATE TABLE IF NOT EXISTS support_questions (
+  id SERIAL PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'open', -- open|in_progress|resolved
+  admin_notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+DROP TRIGGER IF EXISTS support_questions_touch_updated_at ON support_questions;
+CREATE TRIGGER support_questions_touch_updated_at
+BEFORE UPDATE ON support_questions
+FOR EACH ROW
+EXECUTE PROCEDURE touch_updated_at();

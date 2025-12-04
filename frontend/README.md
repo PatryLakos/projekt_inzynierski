@@ -1,70 +1,48 @@
-# Getting Started with Create React App
+# Frontend (React)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Interfejs użytkownika dla aplikacji wakacyjnej. Zawiera strony: wyszukiwarka, oferty, szczegóły oferty, zamówienie, profil użytkownika, moje rezerwacje, pomoc/FAQ oraz panel administracyjny.
 
-## Available Scripts
+## Wymagania
+- Node.js `>= 18`
 
-In the project directory, you can run:
+## Instalacja
+```bash
+npm install
+```
 
-### `npm start`
+## Uruchomienie w trybie deweloperskim
+```bash
+npm start
+```
+Domyślnie aplikacja jest dostępna pod `http://localhost:5173` (Vite) albo `http://localhost:3000` (CRA w zależności od konfiguracji). Backend nasłuchuje na `http://localhost:5000`.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Budowanie produkcyjne
+```bash
+npm run build
+```
+Wynik znajduje się w katalogu `build/`. Możesz go serwować statycznie (np. nginx) lub podpiąć pod hosting.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Konfiguracja
+- Adres backendu: zmienna `CLIENT_ORIGIN` po stronie backendu oraz odpowiednie endpointy w `src/api/*`.
+- Autoryzacja: JWT – token jest zapisywany w kontekście (`src/features/auth/AuthContext.jsx`) i przekazywany w nagłówku `Authorization: Bearer <token>`.
 
-### `npm test`
+## Struktura katalogów
+- `src/pages/` – widoki stron (Home, Search, Offer, Checkout, Profile, Admin, itp.)
+- `src/components/` – komponenty współdzielone (Navbar, Layout, karty ofert, karuzele)
+- `src/api/` – klient HTTP i moduły API (offers, bookings, auth, admin)
+- `src/features/` – logika domenowa (auth, search, booking)
+- `src/lib/` – konfiguracje/tematy (np. `theme.js`)
+- `src/index.css` – globalne style (w tym klasy statusów rezerwacji)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Testy
+```bash
+npm test
+```
+(opcjonalne – testy jednostkowe skonfigurowane w projekcie)
 
-### `npm run build`
+## Najczęstsze problemy
+- Brak połączenia z backendem: sprawdź `PORT` i `CLIENT_ORIGIN` po stronie backendu oraz adresy w `src/api/client.js`.
+- Błędy CORS: upewnij się, że backend ma poprawnie ustawione `cors()`.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## Licencja
+Projekt na potrzeby pracy inżynierskiej.
