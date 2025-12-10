@@ -198,7 +198,7 @@ export default function AdminBookings() {
                                 {details?.departure_city || details?.origin_city || b.departure_city || '—'}
                               </div>
                               <div>
-                                <strong>Status:</strong> {details?.status || b.status}
+                                <strong>Status:</strong> {statusLabel(details?.status || b.status)}
                               </div>
                             </div>
                             <div style={{ marginTop: 8, fontSize: 16 }}>
@@ -294,6 +294,9 @@ function StatusBadge({ status }) {
     pending: '#b7791f',
     confirmed: '#2f855a',
     cancelled: '#c53030',
+    scheduled: '#3182ce',
+    'in-progress': '#805ad5',
+    completed: '#2d3748',
   };
   const bg = colorMap[status] || '#4a5568';
   return (
@@ -310,9 +313,28 @@ function StatusBadge({ status }) {
         justifySelf: 'start'
       }}
     >
-      {status === 'confirmed' ? 'Opłacone' : status || 'UNKNOWN'}
+      {statusLabel(status)}
     </span>
   );
+}
+
+function statusLabel(status) {
+  switch (status) {
+    case 'pending':
+      return 'Oczekująca';
+    case 'confirmed':
+      return 'Potwierdzona';
+    case 'cancelled':
+      return 'Anulowana';
+    case 'scheduled':
+      return 'Zaplanowana';
+    case 'in-progress':
+      return 'W trakcie';
+    case 'completed':
+      return 'Zakończona';
+    default:
+      return status ? String(status) : 'Nieznany';
+  }
 }
 
 // NEW: date formatter

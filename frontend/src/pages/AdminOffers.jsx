@@ -298,34 +298,34 @@ export default function AdminOffers() {
         <ul style={{ marginTop: 16, display:'grid', gap:8 }}>
           {offers.map(o => (
             <li key={o.id} className="card" style={{ padding:12, display:'flex', alignItems:'center', gap:12, justifyContent:'space-between', flexWrap:'wrap' }}>
-            <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:12, flex:1 }}>
+              {/* Miniatura głównego zdjęcia po lewej */}
+              {(() => {
+                const imgSrc = o.image || (Array.isArray(o.images) && o.images.length ? o.images[0] : null);
+                return imgSrc ? (
+                  <img
+                    src={imgSrc}
+                    alt={o.title}
+                    style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }}
+                  />
+                ) : null;
+              })()}
+              <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
               <div style={{ fontWeight:600 }}>{o.title}</div>
               <div className="muted" style={{ fontSize:12 }}>{o.location}</div>
               <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center' }}>
-                <span className="muted" style={{ fontSize:12 }}>{o.price} {o.currency}</span>
-                <span className="offer-badge" style={{ fontSize:11 }}>cap {o.capacity}</span>
-                <span className="offer-badge" style={{ fontSize:11 }}>domyślny: {o.default_departure_id ? `#${o.default_departure_id}` : '—'}</span>
                 {o.reviews_avg != null && (
                   <span className="offer-badge" style={{ background:'#0159c9', color:'#fff', fontSize:11 }}>
                     {Number(o.reviews_avg).toFixed(1)}/10
                   </span>
                 )}
-                {o.reviews_avg != null && (
-                  <span className="offer-badge" style={{ fontSize:11, background:'var(--elev)' }}>
-                    {(() => {
-                      const s = Number(o.reviews_avg);
-                      if (Number.isNaN(s)) return 'Brak opinii';
-                      if (s >= 9) return 'Fantastyczny';
-                      if (s >= 8) return 'Bardzo dobry';
-                      if (s >= 6) return 'Dobry';
-                      if (s >= 4) return 'Średni';
-                      return 'Słaby';
-                    })()}
-                  </span>
-                )}
                 {o.reviews_count != null && o.reviews_count > 0 && (
                   <span className="muted" style={{ fontSize:11 }}>{o.reviews_count} opinii</span>
                 )}
+                {(!o.reviews_count || o.reviews_count === 0) && (
+                  <span className="muted" style={{ fontSize:11 }}>Brak opinii</span>
+                )}
+              </div>
               </div>
             </div>
             <div style={{ display:'flex', gap:8 }}>
