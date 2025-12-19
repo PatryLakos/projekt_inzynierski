@@ -68,9 +68,7 @@ export default function AdminSupport() {
                 />
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button className="button ghost" onClick={() => updateItem(it.id, { status: 'in_progress' })}>W toku</button>
-                <button className="button ghost" onClick={() => updateItem(it.id, { status: 'answered' })}>Odpowiedziane</button>
-                <button className="button ghost" onClick={() => updateItem(it.id, { status: 'closed' })}>Zamknięte</button>
+                <button className="button" onClick={() => updateItem(it.id, { status: 'closed' })}>Odpowiedz</button>
               </div>
             </div>
           </div>

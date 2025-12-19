@@ -230,9 +230,10 @@ CREATE INDEX IF NOT EXISTS payments_user_idx ON payments (user_id);
 CREATE TABLE IF NOT EXISTS support_questions (
   id SERIAL PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  subject TEXT NOT NULL,
+  email TEXT NOT NULL,
+  subject TEXT,
   message TEXT NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'open', -- open|in_progress|resolved
+  status VARCHAR(20) NOT NULL DEFAULT 'new', -- new|in_progress|answered|closed
   admin_notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
