@@ -296,7 +296,7 @@ export default function OfferPage() {
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ background: '#0159c9', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 16, minWidth: 54, textAlign: 'center' }}>
+                <div style={{ background: 'var(--primary)', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 16, minWidth: 54, textAlign: 'center' }}>
                   {reviewsCount ? reviewsScore10.toFixed(1) : '—'}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
@@ -332,7 +332,7 @@ export default function OfferPage() {
                 }}
                 style={{ display:'flex', alignItems:'center', gap:8 }}
               >{isFav ? 'Usuń z ulubionych' : 'Polub ofertę'} {isFav ? '❤️' : '🤍'}</button>
-              {favError && <div style={{ color:'crimson', fontSize:12 }}>{favError}</div>}
+              {favError && <div style={{ color:'var(--danger)', fontSize:12 }}>{favError}</div>}
             </div>
           )}
         </div>
@@ -512,7 +512,7 @@ export default function OfferPage() {
                     <>
                       {hasAny ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12, flexWrap: 'wrap' }}>
-                          <div style={{ background: '#0159c9', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 18, minWidth: 54, textAlign: 'center' }}>
+                          <div style={{ background: 'var(--primary)', color: '#fff', fontWeight: 700, padding: '6px 10px', borderRadius: 6, fontSize: 18, minWidth: 54, textAlign: 'center' }}>
                             {reviewsScore10.toFixed(1)}
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
@@ -590,7 +590,7 @@ export default function OfferPage() {
                             style={{ display: "grid", gap: 8 }}
                           >
                             {addError && (
-                              <div style={{ color: 'crimson', fontWeight: 600 }}>{addError}</div>
+                              <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{addError}</div>
                             )}
                             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                               <label>Ocena:</label>

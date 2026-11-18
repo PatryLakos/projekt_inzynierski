@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPopularOffers } from '../api/offers';
+import { Link } from 'react-router-dom';
 import OfferCard from './OfferCard';
+import { IconArrowRight } from './Icons';
 
 export default function PopularOffersCarousel() {
   const [offers, setOffers] = useState(null);
@@ -48,8 +50,13 @@ export default function PopularOffersCarousel() {
   return (
     <div className="carousel-shell popular-carousel">
       <div className="carousel-header">
-        <h2 className="section-title">Popularne oferty</h2>
-        <span className="section-subtitle">{offers ? offers.length : 0} najczęściej oceniane</span>
+        <div>
+          <span className="eyebrow">Najczęściej wybierane</span>
+          <h2 className="section-title">Popularne oferty</h2>
+        </div>
+        <Link to="/search" className="button ghost section-cta">
+          Zobacz wszystkie <IconArrowRight width={16} height={16} />
+        </Link>
       </div>
       <div className="carousel-track" ref={trackRef}>
         {offers === null && (
@@ -65,7 +72,7 @@ export default function PopularOffersCarousel() {
           </div>
         ))}
         {offers && offers.length === 0 && (
-          <div style={{ padding: '12px 8px', color: 'var(--muted)', fontSize: '.9rem' }}>
+          <div className="empty-state" style={{ flex: 1 }}>
             Brak popularnych ofert (jeszcze brak opinii).
           </div>
         )}

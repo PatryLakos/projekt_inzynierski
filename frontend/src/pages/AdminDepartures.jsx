@@ -98,8 +98,8 @@ export default function AdminDepartures() {
     <div style={{ padding: 24, display: 'grid', gap: 24 }}>
       <h1 style={{ margin: 0 }}>Zarządzaj terminami (wylotami)</h1>
       {error && (
-        <div className="card" style={{ borderColor: 'crimson' }}>
-          <div className="card-body" style={{ color: 'crimson', fontWeight: 600 }}>{error}</div>
+        <div className="card" style={{ borderColor: 'var(--danger)' }}>
+          <div className="card-body" style={{ color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
         </div>
       )}
       <div style={{ display: 'grid', gap: 24, gridTemplateColumns: '280px 1fr' }}>
@@ -269,7 +269,7 @@ export default function AdminDepartures() {
                                         seats_total: d.seats_total,
                                       });
                                     }}>Edytuj</button>
-                                    <button className="button ghost" style={{ padding: '4px 8px', borderColor: 'crimson', color: 'crimson' }} onClick={async ()=>{
+                                    <button className="button ghost" style={{ padding: '4px 8px', borderColor: 'var(--danger)', color: 'var(--danger)' }} onClick={async ()=>{
                                       if (!window.confirm('Usunąć ten termin?')) return;
                                       try {
                                         await deleteDeparture(d.id);

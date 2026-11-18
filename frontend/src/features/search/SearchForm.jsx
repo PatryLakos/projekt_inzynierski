@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { IconPin, IconCalendar, IconUsers, IconSearch } from "../../components/Icons";
 
 export default function SearchForm() {
   const nav = useNavigate();
@@ -38,7 +39,7 @@ export default function SearchForm() {
           className="search-item search-item-clickable"
           onClick={() => setOpenDest((v) => !v)}
         >
-          <span className="search-label">Dokąd</span>
+          <span className="search-label"><IconPin /> Dokąd</span>
           <div className="search-value">
             {q || "Dowolnie"}
           </div>
@@ -46,7 +47,7 @@ export default function SearchForm() {
 
         {/* KIEDY I NA ILE */}
         <div className="search-item">
-          <span className="search-label">Kiedy i na ile</span>
+          <span className="search-label"><IconCalendar /> Kiedy</span>
           <div className="search-value search-dates">
             <input
               className="search-input-plain"
@@ -54,7 +55,7 @@ export default function SearchForm() {
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
-            <span style={{ padding: "0 4px" }}>–</span>
+            <span className="muted" style={{ padding: "0 2px" }}>–</span>
             <input
               className="search-input-plain"
               type="date"
@@ -66,7 +67,7 @@ export default function SearchForm() {
 
         {/* ILE OSÓB */}
         <div className="search-item">
-          <span className="search-label">Ile osób</span>
+          <span className="search-label"><IconUsers /> Ile osób</span>
           <div className="search-value">
             <input
               className="search-input-plain"
@@ -81,7 +82,7 @@ export default function SearchForm() {
         {/* PRZYCISK SZUKAJ */}
         <div className="search-button-wrap">
           <button type="submit" className="button search-button">
-            Szukaj
+            <IconSearch /> Szukaj
           </button>
         </div>
       </div>
@@ -89,15 +90,7 @@ export default function SearchForm() {
       {/* DROPDOWN DOKĄD */}
       {openDest && (
         <div className="search-dest-dropdown">
-          <div
-            style={{
-              padding: "10px 14px",
-              fontWeight: 600,
-              borderBottom: "1px solid var(--border)",
-            }}
-          >
-            Wybierz kierunek
-          </div>
+          <div className="dropdown-title">Popularne kierunki</div>
 
           {DESTINATIONS.map((d) => (
             <button
@@ -109,6 +102,7 @@ export default function SearchForm() {
                 setOpenDest(false);
               }}
             >
+              <span className="di-ico"><IconPin width={16} height={16} /></span>
               {d}
             </button>
           ))}

@@ -74,7 +74,7 @@ export default function AdminBookings() {
           letterSpacing: '.4px',
           border: '1px solid var(--border, #e2e8f0)',
           borderRadius: 8,
-          background: 'var(--card-bg, #f6f8fa)'
+          background: 'var(--elev)'
         }}
       >
         <span>ID</span>
@@ -104,7 +104,7 @@ export default function AdminBookings() {
                   padding: '12px 14px',
                   border: '1px solid ' + (active ? 'var(--primary, #6366f1)' : 'var(--border, #e2e8f0)'),
                   borderRadius: 8,
-                  background: active ? 'color-mix(in srgb, var(--primary, #6366f1) 8%, #fff)' : '#fff',
+                  background: active ? 'color-mix(in srgb, var(--primary) 8%, var(--surface))' : 'var(--surface)',
                   boxShadow: active ? '0 0 0 2px rgba(99,102,241,.12)' : 'none',
                   transition: 'background .15s, border-color .15s'
                 }}
@@ -113,7 +113,7 @@ export default function AdminBookings() {
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {b.offer_title || b.title || '—'}
                 </span>
-                <span style={{ fontSize: 13, color: '#555', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <span style={{ fontSize: 13, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {b.user_email || b.email || '—'}
                 </span>
                 <StatusBadge status={b.status} />
@@ -145,7 +145,7 @@ export default function AdminBookings() {
                 >
                   <div className="card-body" style={{ display: 'grid', gap: 14 }}>
                     {detailLoading && <div>Ładowanie szczegółów...</div>}
-                    {detailError && <div style={{ color: 'crimson', fontWeight: 600 }}>{detailError}</div>}
+                    {detailError && <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{detailError}</div>}
 
                     {!detailLoading && !detailError && (
                       <>
@@ -157,7 +157,7 @@ export default function AdminBookings() {
                               aspectRatio: '4/3',
                               borderRadius: 8,
                               overflow: 'hidden',
-                              background: '#f1f5f9'
+                              background: 'var(--elev)'
                             }}
                           >
                             <img
@@ -176,7 +176,7 @@ export default function AdminBookings() {
                             <div style={{ fontWeight: 700, fontSize: 18 }}>
                               {details?.offer_title || b.offer_title || 'Oferta'}
                             </div>
-                            <div style={{ color: '#555' }}>
+                            <div style={{ color: 'var(--muted)' }}>
                               {details?.location || b.location || ''}
                             </div>
                             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 6 }}>
@@ -209,7 +209,7 @@ export default function AdminBookings() {
                         </div>
 
                         {/* Adres rozliczeniowy */}
-                        <div className="card" style={{ background: '#fff' }}>
+                        <div className="card" style={{ background: 'var(--surface)' }}>
                           <div className="card-body" style={{ display: 'grid', gap: 6 }}>
                             <strong>Adres rozliczeniowy</strong>
                             {details?.billing_address ? (
@@ -221,7 +221,7 @@ export default function AdminBookings() {
                                 </div>
                                 <div>{details.billing_address.country}</div>
                                 {details.billing_address.notes && (
-                                  <div style={{ color: '#555' }}>Uwagi: {details.billing_address.notes}</div>
+                                  <div style={{ color: 'var(--muted)' }}>Uwagi: {details.billing_address.notes}</div>
                                 )}
                               </div>
                             ) : (
@@ -231,7 +231,7 @@ export default function AdminBookings() {
                         </div>
 
                         {/* Podróżni */}
-                        <div className="card" style={{ background: '#fff' }}>
+                        <div className="card" style={{ background: 'var(--surface)' }}>
                           <div className="card-body" style={{ display: 'grid', gap: 8 }}>
                             <strong>Podróżni</strong>
                             {Array.isArray(details?.travellers) && details.travellers.length ? (
@@ -246,13 +246,13 @@ export default function AdminBookings() {
                                   <div
                                     key={t.id || `${t.email}-${i}`}
                                     className="card"
-                                    style={{ padding: 10, background: '#fff' }}
+                                    style={{ padding: 10, background: 'var(--surface)' }}
                                   >
                                     <div style={{ fontWeight: 600 }}>
                                       {t.first_name} {t.last_name}
                                     </div>
-                                    <div style={{ color: '#555' }}>{t.email}</div>
-                                    {t.phone && <div style={{ color: '#777' }}>{t.phone}</div>}
+                                    <div style={{ color: 'var(--muted)' }}>{t.email}</div>
+                                    {t.phone && <div style={{ color: 'var(--muted)' }}>{t.phone}</div>}
                                   </div>
                                 ))}
                               </div>

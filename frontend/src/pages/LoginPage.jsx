@@ -44,66 +44,73 @@ export default function LoginPage() {
   };
 
   return (
-    <section className="container" style={{ display: "grid", placeItems: "center", minHeight: "72vh" }}>
-      <div className="card" style={{ width: "min(440px, 96%)" }}>
-        <div className="card-body" style={{ display: "grid", gap: 14 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Zaloguj się</h1>
-          <p className="muted" style={{ margin: 0 }}>Wróć do rezerwacji lub kontynuuj zakupy</p>
+    <section className="auth-shell">
+      <div className="auth-visual" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80')" }}>
+        <span className="hero-badge" style={{ alignSelf: "flex-start" }}>Witaj ponownie 👋</span>
+        <h2>Twoje wakacje czekają</h2>
+        <p>Zaloguj się, aby zarządzać rezerwacjami i ulubionymi ofertami.</p>
+      </div>
 
-          {error && <div style={{ color: "crimson", fontWeight: 600 }}>{error}</div>}
+      <div className="auth-form-wrap">
+        <div>
+          <h1>Zaloguj się</h1>
+          <p className="muted" style={{ margin: "6px 0 0" }}>Wróć do rezerwacji lub kontynuuj zakupy</p>
+        </div>
 
-          <form onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
-            <div>
-              <label style={{ display: "block", marginBottom: 6 }}>Email</label>
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
+
+        <form onSubmit={onSubmit} className="auth-form">
+          <div>
+            <label className="field-label" htmlFor="login-email">Email</label>
+            <input
+              id="login-email"
+              className="input"
+              type="email"
+              placeholder="np. jan.kowalski@mail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+          </div>
+
+          <div>
+            <label className="field-label" htmlFor="login-pass">Hasło</label>
+            <div className="input-group">
               <input
+                id="login-pass"
                 className="input"
-                type="email"
-                placeholder="np. jan.kowalski@mail.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
+                type={show ? "text" : "password"}
+                placeholder="••••••••"
+                value={pass}
+                onChange={(e) => setPass(e.target.value)}
+                autoComplete="current-password"
               />
+              <button
+                type="button"
+                className="input-addon"
+                onClick={() => setShow((s) => !s)}
+                aria-label="Pokaż/ukryj hasło"
+              >
+                {show ? "Ukryj" : "Pokaż"}
+              </button>
             </div>
+          </div>
 
-            <div>
-              <label style={{ display: "block", marginBottom: 6 }}>Hasło</label>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
-                <input
-                  className="input"
-                  type={show ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={pass}
-                  onChange={(e) => setPass(e.target.value)}
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  className="button ghost"
-                  onClick={() => setShow((s) => !s)}
-                  aria-label="Pokaż/ukryj hasło"
-                >
-                  {show ? "Ukryj" : "Pokaż"}
-                </button>
-              </div>
-            </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+              <input type="checkbox" /> Zapamiętaj mnie
+            </label>
+            <Link to="#" className="review-link" style={{ fontSize: 14 }}>Zapomniałeś hasła?</Link>
+          </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="checkbox" /> Zapamiętaj mnie
-              </label>
-              <Link to="#" className="review-link">Zapomniałeś hasła?</Link>
-            </div>
+          <button type="submit" className="button lg" disabled={loading}>
+            {loading ? "Loguję..." : "Zaloguj się"}
+          </button>
+        </form>
 
-            <button type="submit" className="button" style={{ padding: "12px 14px" }} disabled={loading}>
-              {loading ? "Loguję..." : "Zaloguj się"}
-            </button>
-          </form>
-
-          <div style={{ textAlign: "center" }}>
-  <span className="muted">Nie masz konta? </span>
-  <Link to="/register" className="review-link">Utwórz konto</Link>
-</div>
-
+        <div style={{ textAlign: "center", fontSize: 14 }}>
+          <span className="muted">Nie masz konta? </span>
+          <Link to="/register" className="review-link">Utwórz konto</Link>
         </div>
       </div>
     </section>

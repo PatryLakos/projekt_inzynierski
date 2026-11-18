@@ -67,12 +67,12 @@ export default function AdminUsers() {
     <div style={{ padding: 24 }}>
       <h1 style={{ marginBottom: 16 }}>Użytkownicy</h1>
       {error && (
-        <div style={{ color: 'crimson', fontWeight: 600, marginBottom: 12 }}>{error}</div>
+        <div style={{ color: 'var(--danger)', fontWeight: 600, marginBottom: 12 }}>{error}</div>
       )}
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
           <thead>
-            <tr style={{ background: 'var(--card-bg, #f6f8fa)' }}>
+            <tr style={{ background: 'var(--elev)' }}>
               <th style={th}>Email</th>
               <th style={th}>Imię i nazwisko</th>
               <th style={th}>Rola</th>
@@ -100,7 +100,7 @@ export default function AdminUsers() {
                 <td style={td}>
                   <button
                     className="button"
-                    style={{ background: 'crimson', color: 'white' }}
+                    style={{ background: 'var(--danger)', color: 'white' }}
                     onClick={() => onDelete(u)}
                     disabled={busyId === u.id}
                   >

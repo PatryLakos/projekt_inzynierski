@@ -117,7 +117,7 @@ export default function MyBookingDetailsPage() {
 
       {loading && <p className="muted">Ładowanie…</p>}
       {error && (
-        <p style={{ color: 'crimson', fontWeight: 600 }}>{error}</p>
+        <p style={{ color: 'var(--danger)', fontWeight: 600 }}>{error}</p>
       )}
 
       {!loading && !error && details && (
@@ -131,7 +131,7 @@ export default function MyBookingDetailsPage() {
                   aspectRatio: '4/3',
                   borderRadius: 12,
                   overflow: 'hidden',
-                  background: '#f1f5f9',
+                  background: 'var(--elev)',
                 }}
               >
                 <img
@@ -230,7 +230,7 @@ export default function MyBookingDetailsPage() {
                     <div
                       key={t.id || `${t.email}-${i}`}
                       className="card"
-                      style={{ padding: 10, background: '#fff' }}
+                      style={{ padding: 10, background: 'var(--surface)' }}
                     >
                       <div style={{ fontWeight: 600 }}>
                         {t.first_name} {t.last_name}

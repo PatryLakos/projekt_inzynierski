@@ -110,9 +110,9 @@ export default function SearchPage() {
       <div className="search-layout">
         {/* LEWA KOLUMNA – FILTRY */}
         <aside className="search-filters">
-          <div className="card" style={{ position: "sticky", top: 90 }}>
+          <div className="card" style={{ position: "sticky", top: "calc(var(--nav-height) + 20px)" }}>
             <div className="card-body" style={{ display: "grid", gap: 16 }}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>Filtrowanie</h3>
+              <h3 style={{ margin: 0, fontSize: 17 }}>Filtry</h3>
 
               {/* Wszystkie filtry, jeden pod drugim */}
               <div className="filter-section">
@@ -369,8 +369,18 @@ export default function SearchPage() {
 
         {/* PRAWA KOLUMNA – LISTA OFERT */}
         <div className="search-results-list">
-          {!filtered && <p className="muted">Ładowanie…</p>}
-          {filtered?.length === 0 && <p className="muted">Brak ofert.</p>}
+          {!filtered && (
+            <div className="offers-list-column">
+              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton-card" />)}
+            </div>
+          )}
+          {filtered?.length === 0 && (
+            <div className="empty-state">
+              <div style={{ fontSize: 34, marginBottom: 8 }}>🏝️</div>
+              <strong style={{ color: "var(--text)" }}>Brak ofert spełniających kryteria</strong>
+              <p style={{ margin: "6px 0 0" }}>Spróbuj zmienić filtry lub wyszukać inny kierunek.</p>
+            </div>
+          )}
 
           {filtered && filtered.length > 0 && (
             <div className="offers-list-column">

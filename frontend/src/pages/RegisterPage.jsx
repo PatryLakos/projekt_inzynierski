@@ -35,51 +35,58 @@ export default function RegisterPage() {
   };
 
   return (
-    <section className="container" style={{ display: "grid", placeItems: "center", minHeight: "72vh" }}>
-      <div className="card" style={{ width: "min(480px, 96%)" }}>
-        <div className="card-body" style={{ display: "grid", gap: 14 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Utwórz konto</h1>
-          <p className="muted" style={{ margin: 0 }}>Załóż konto, by szybciej rezerwować</p>
+    <section className="auth-shell">
+      <div className="auth-visual" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1400&q=80')" }}>
+        <span className="hero-badge" style={{ alignSelf: "flex-start" }}>Dołącz do nas ✈️</span>
+        <h2>Planuj podróże szybciej</h2>
+        <p>Zapisuj ulubione oferty, śledź rezerwacje i kontaktuj się ze wsparciem w jednym miejscu.</p>
+      </div>
 
-          {error && <div style={{ color: "crimson", fontWeight: 600 }}>{error}</div>}
+      <div className="auth-form-wrap">
+        <div>
+          <h1>Utwórz konto</h1>
+          <p className="muted" style={{ margin: "6px 0 0" }}>Załóż konto, by szybciej rezerwować</p>
+        </div>
 
-          <form onSubmit={onSubmit} style={{ display: "grid", gap: 12 }}>
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
+
+        <form onSubmit={onSubmit} className="auth-form">
+          <div>
+            <label className="field-label" htmlFor="reg-name">Imię i nazwisko</label>
+            <input id="reg-name" className="input" placeholder="np. Jan Kowalski" value={name} onChange={(e)=>setName(e.target.value)} autoComplete="name" />
+          </div>
+
+          <div>
+            <label className="field-label" htmlFor="reg-email">Email</label>
+            <input id="reg-email" className="input" type="email" placeholder="np. jan.kowalski@mail.com" value={email} onChange={(e)=>setEmail(e.target.value)} autoComplete="email" />
+          </div>
+
+          <div className="form-row">
             <div>
-              <label style={{ display: "block", marginBottom: 6 }}>Imię i nazwisko</label>
-              <input className="input" placeholder="np. Jan Kowalski" value={name} onChange={(e)=>setName(e.target.value)} />
-            </div>
-
-            <div>
-              <label style={{ display: "block", marginBottom: 6 }}>Email</label>
-              <input className="input" type="email" placeholder="np. jan.kowalski@mail.com" value={email} onChange={(e)=>setEmail(e.target.value)} autoComplete="email" />
-            </div>
-
-            <div>
-              <label style={{ display: "block", marginBottom: 6 }}>Hasło</label>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
-                <input className="input" type={show ? "text" : "password"} placeholder="••••••••" value={pass} onChange={(e)=>setPass(e.target.value)} autoComplete="new-password" />
-                <button type="button" className="button ghost" onClick={()=>setShow(s=>!s)} aria-label="Pokaż/ukryj hasło">{show ? "Ukryj" : "Pokaż"}</button>
+              <label className="field-label" htmlFor="reg-pass">Hasło</label>
+              <div className="input-group">
+                <input id="reg-pass" className="input" type={show ? "text" : "password"} placeholder="min. 6 znaków" value={pass} onChange={(e)=>setPass(e.target.value)} autoComplete="new-password" />
+                <button type="button" className="input-addon" onClick={()=>setShow(s=>!s)} aria-label="Pokaż/ukryj hasło">{show ? "Ukryj" : "Pokaż"}</button>
               </div>
             </div>
-
             <div>
-              <label style={{ display: "block", marginBottom: 6 }}>Powtórz hasło</label>
-              <input className="input" type={show ? "text" : "password"} placeholder="••••••••" value={pass2} onChange={(e)=>setPass2(e.target.value)} autoComplete="new-password" />
+              <label className="field-label" htmlFor="reg-pass2">Powtórz hasło</label>
+              <input id="reg-pass2" className="input" type={show ? "text" : "password"} placeholder="••••••••" value={pass2} onChange={(e)=>setPass2(e.target.value)} autoComplete="new-password" />
             </div>
-
-            <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input type="checkbox" checked={terms} onChange={(e)=>setTerms(e.target.checked)} /> Akceptuję regulamin i politykę prywatności
-            </label>
-
-            <button type="submit" className="button" style={{ padding: "12px 14px" }} disabled={loading}>
-              {loading ? "Rejestruję..." : "Zarejestruj się"}
-            </button>
-          </form>
-
-          <div style={{ textAlign: "center" }}>
-            <span className="muted">Masz już konto? </span>
-            <Link to="/login" className="review-link">Zaloguj się</Link>
           </div>
+
+          <label style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 500 }}>
+            <input type="checkbox" checked={terms} onChange={(e)=>setTerms(e.target.checked)} /> Akceptuję regulamin i politykę prywatności
+          </label>
+
+          <button type="submit" className="button lg" disabled={loading}>
+            {loading ? "Rejestruję..." : "Zarejestruj się"}
+          </button>
+        </form>
+
+        <div style={{ textAlign: "center", fontSize: 14 }}>
+          <span className="muted">Masz już konto? </span>
+          <Link to="/login" className="review-link">Zaloguj się</Link>
         </div>
       </div>
     </section>

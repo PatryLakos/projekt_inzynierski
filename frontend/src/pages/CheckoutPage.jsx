@@ -404,7 +404,7 @@ export default function CheckoutPage() {
               </div>
 
               {bookingError && (
-                <p style={{ color: "crimson", fontSize: 13, margin: "8px 0 0" }}>
+                <p style={{ color: "var(--danger)", fontSize: 13, margin: "8px 0 0" }}>
                   {bookingError}
                 </p>
               )}
@@ -532,7 +532,7 @@ export default function CheckoutPage() {
                 onConfirm={handleConfirmBooking}
               />
               {bookingError && (
-                <p style={{ color: "crimson", fontSize: 13, margin: "8px 0 0" }}>
+                <p style={{ color: "var(--danger)", fontSize: 13, margin: "8px 0 0" }}>
                   {bookingError}
                 </p>
               )}
@@ -543,7 +543,7 @@ export default function CheckoutPage() {
         {/* PANEL PODSUMOWANIA OFERTY */}
         <aside
           style={{
-            border: "1px solid #eee",
+            border: "1px solid var(--border)",
             borderRadius: 8,
             padding: 12,
             height: "fit-content",
@@ -561,12 +561,12 @@ export default function CheckoutPage() {
           />
           <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
             <strong>{selectedOffer.title}</strong>
-            <span style={{ color: "#666" }}>{selectedOffer.location}</span>
+            <span style={{ color: "var(--muted)" }}>{selectedOffer.location}</span>
             <span>⭐ {selectedOffer.rating}</span>
 
             <div
               style={{
-                borderTop: "1px solid #eee",
+                borderTop: "1px solid var(--border)",
                 paddingTop: 8,
                 display: "flex",
                 justifyContent: "space-between",
@@ -626,7 +626,7 @@ function Error({ form, path }) {
   const msg = err?.[path]?.message;
   if (!msg) return null;
   return (
-    <p style={{ color: "crimson", margin: 0, fontSize: 13 }}>
+    <p style={{ color: "var(--danger)", margin: 0, fontSize: 13 }}>
       {String(msg)}
     </p>
   );
@@ -826,7 +826,7 @@ function PaymentStep({ total, currency = "zł", onConfirm }) {
       )}
 
       {error && (
-        <p style={{ color: "crimson", fontSize: 13, margin: 0 }}>{error}</p>
+        <p style={{ color: "var(--danger)", fontSize: 13, margin: 0 }}>{error}</p>
       )}
 
       <button

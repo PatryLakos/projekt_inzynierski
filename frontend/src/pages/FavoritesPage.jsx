@@ -44,7 +44,7 @@ export default function FavoritesPage() {
   return <div className="container" style={{ padding: 24 }}>
     <h1 style={{ marginTop:0 }}>Ulubione oferty</h1>
     {loading && <p className="muted">Ładowanie…</p>}
-    {error && <p style={{ color:'crimson', fontWeight:600 }}>{error}</p>}
+    {error && <p style={{ color:'var(--danger)', fontWeight:600 }}>{error}</p>}
     {!loading && items.length === 0 && !error && <p className="muted">Brak polubionych ofert.</p>}
     <div style={{ display:'grid', gap:16, gridTemplateColumns:'repeat(auto-fill, minmax(260px, 1fr))', marginTop:24 }}>
       {items.map(o => (
@@ -55,7 +55,7 @@ export default function FavoritesPage() {
           style={{ textDecoration:'none', color:'inherit' }}
         >
           <div className="card-body" style={{ display:'grid', gap:8 }}>
-            <div style={{ position:'relative', paddingBottom:'56%', background:'#eee', borderRadius:8, overflow:'hidden' }}>
+            <div style={{ position:'relative', paddingBottom:'56%', background:'var(--elev)', borderRadius:8, overflow:'hidden' }}>
               <img src={o.image || (Array.isArray(o.images) && o.images[0]) || `https://picsum.photos/seed/fav-${o.id}/800/600`} alt={o.title} style={{ position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover' }} />
               <div style={{ position:'absolute', top:8, right:8, background:'rgba(255,255,255,0.85)', padding:'4px 8px', borderRadius:20, fontSize:12 }}>❤️</div>
             </div>

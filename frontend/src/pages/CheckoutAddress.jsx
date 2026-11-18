@@ -19,7 +19,7 @@ export default function CheckoutAddress() {
   return (
     <section style={{ maxWidth: 960, margin: "0 auto", padding: "24px 0" }}>
       <h1>Dane adresowe</h1>
-      <p style={{ marginTop: 8, color: "#6b7280" }}>
+      <p style={{ marginTop: 8, color: "var(--muted)" }}>
         Tutaj dodamy formularz adresowy (ulica, kod, miasto itd.).
       </p>
     </section>

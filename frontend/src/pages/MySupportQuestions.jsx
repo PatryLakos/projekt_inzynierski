@@ -39,7 +39,7 @@ export default function MySupportQuestions() {
     <section className="container" style={{ maxWidth: 900, margin: '0 auto', padding: '24px 0 32px' }}>
       <h1 style={{ marginTop: 0 }}>Moje pytania</h1>
       {loading && <p className="muted">Ładowanie…</p>}
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
       <div style={{ display: 'grid', gap: 12 }}>
         {items.map((it) => (
           <div key={it.id} className="card">
@@ -71,9 +71,9 @@ function StatusBadge({ status }) {
     new: { label: 'Nowe', color: '#6366f1' },
     in_progress: { label: 'W toku', color: '#f59e0b' },
     answered: { label: 'Odpowiedziane', color: '#22c55e' },
-    closed: { label: 'Zamknięte', color: '#64748b' },
+    closed: { label: 'Zamknięte', color: 'var(--muted)' },
   };
-  const s = map[status] || { label: status || 'Nieznany', color: '#64748b' };
+  const s = map[status] || { label: status || 'Nieznany', color: 'var(--muted)' };
   return (
     <span style={{
       padding: '4px 8px',

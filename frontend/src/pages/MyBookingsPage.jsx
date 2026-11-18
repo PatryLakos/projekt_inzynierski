@@ -83,7 +83,7 @@ export default function MyBookingsPage() {
       <h1 style={{ marginTop: 0 }}>Moje rezerwacje</h1>
       {loading && <p className="muted">Ładowanie…</p>}
       {error && (
-        <p style={{ color: 'crimson', fontWeight: 600 }}>{error}</p>
+        <p style={{ color: 'var(--danger)', fontWeight: 600 }}>{error}</p>
       )}
       {actionMsg && (
         <p className="muted" style={{ fontWeight: 600 }}>{actionMsg}</p>
@@ -125,7 +125,7 @@ export default function MyBookingsPage() {
                   style={{
                     position: 'relative',
                     paddingBottom: '56%',
-                    background: '#eee',
+                    background: 'var(--elev)',
                     borderRadius: 8,
                     overflow: 'hidden',
                   }}

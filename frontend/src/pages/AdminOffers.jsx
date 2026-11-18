@@ -86,8 +86,8 @@ export default function AdminOffers() {
   return (
     <div style={{ padding: 24 }}>
       {error && (
-        <div className="card" style={{ borderColor: 'crimson', marginBottom: 12 }}>
-          <div className="card-body" style={{ color: 'crimson', fontWeight: 600 }}>{error}</div>
+        <div className="card" style={{ borderColor: 'var(--danger)', marginBottom: 12 }}>
+          <div className="card-body" style={{ color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -232,7 +232,7 @@ export default function AdminOffers() {
               </label>
             </div>
 
-            {error && <div style={{ color: 'crimson', fontWeight: 600 }}>{error}</div>}
+            {error && <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{error}</div>}
             <div className="sticky-actions">
               <button className="button ghost" onClick={()=>{ setAdding(false); setEditingId(null); setError(''); }}>Anuluj</button>
               <button className="button" disabled={saving} onClick={async ()=>{
@@ -306,7 +306,7 @@ export default function AdminOffers() {
                 <span className="offer-badge" style={{ fontSize:11 }}>cap {o.capacity}</span>
                 <span className="offer-badge" style={{ fontSize:11 }}>domyślny: {o.default_departure_id ? `#${o.default_departure_id}` : '—'}</span>
                 {o.reviews_avg != null && (
-                  <span className="offer-badge" style={{ background:'#0159c9', color:'#fff', fontSize:11 }}>
+                  <span className="offer-badge" style={{ background:'var(--primary)', color:'#fff', fontSize:11 }}>
                     {Number(o.reviews_avg).toFixed(1)}/10
                   </span>
                 )}
@@ -360,7 +360,7 @@ export default function AdminOffers() {
                   setError(e?.response?.data?.message || e.message || 'Nie udało się załadować oferty do edycji');
                 }
               }}>Edytuj</button>
-              <button className="button ghost" style={{ borderColor: 'crimson', color: 'crimson' }} onClick={async ()=>{
+              <button className="button ghost" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }} onClick={async ()=>{
                 if (!window.confirm('Usunąć tę ofertę? Tej operacji nie można cofnąć.')) return;
                 try {
                   setError('');

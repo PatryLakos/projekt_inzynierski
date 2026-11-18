@@ -47,8 +47,8 @@ export default function ProfilePage() {
     <div style={{ padding: 24, maxWidth: 760, margin: '0 auto', display: 'grid', gap: 24 }}>
       <h1 style={{ margin: 0 }}>Mój profil</h1>
       {error && (
-        <div className="card" style={{ borderColor: 'crimson' }}>
-          <div className="card-body" style={{ color: 'crimson', fontWeight: 600 }}>{error}</div>
+        <div className="card" style={{ borderColor: 'var(--danger)' }}>
+          <div className="card-body" style={{ color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
         </div>
       )}
       <div className="card">
@@ -124,8 +124,8 @@ export default function ProfilePage() {
                     {pwFieldErrors.repeat_new && <span style={errStyle}>{pwFieldErrors.repeat_new}</span>}
                   </label>
                 </div>
-                {pwError && <div style={{ color: 'crimson', fontWeight: 600 }}>{pwError}</div>}
-                {pwSuccess && <div style={{ color: 'seagreen', fontWeight: 600 }}>{pwSuccess}</div>}
+                {pwError && <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{pwError}</div>}
+                {pwSuccess && <div style={{ color: 'var(--success)', fontWeight: 600 }}>{pwSuccess}</div>}
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     type="button"
@@ -169,7 +169,7 @@ export default function ProfilePage() {
           </section>
           <section style={{ display: 'grid', gap: 12 }}>
             <strong>Zarządzanie kontem</strong>
-            {delError && <div style={{ color: 'crimson', fontWeight: 600 }}>{delError}</div>}
+            {delError && <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{delError}</div>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <button
                 type="button"
@@ -200,4 +200,4 @@ export default function ProfilePage() {
 }
 
 const row = { display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 };
-const errStyle = { display:'block', marginTop:4, fontSize:12, color:'crimson', fontWeight:500 };
+const errStyle = { display:'block', marginTop:4, fontSize:12, color:'var(--danger)', fontWeight:500 };

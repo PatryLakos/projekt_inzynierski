@@ -103,12 +103,12 @@ export default function HelpFaqPage() {
           </div>
 
           {status.error && (
-            <p style={{ color: "crimson", margin: 0 }}>
+            <p style={{ color: "var(--danger)", margin: 0 }}>
               {status.error}
             </p>
           )}
           {status.ok && (
-            <p style={{ color: "green", margin: 0 }}>
+            <p style={{ color: "var(--success)", margin: 0 }}>
               Wiadomość wysłana. Dziękujemy!
             </p>
           )}
@@ -165,7 +165,7 @@ export default function HelpFaqPage() {
                   <div
                     key={item.id}
                     style={{
-                      borderBottom: "1px solid #eee",
+                      borderBottom: "1px solid var(--border)",
                       paddingBottom: 8,
                     }}
                   >
